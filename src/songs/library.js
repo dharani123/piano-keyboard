@@ -164,23 +164,8 @@ const RAW = [
               C,E,G/8 F,A,C+/8 C,E,G/8 F,A,C+/8 | A,C+,E+/8 E,G,B/8 G,B,D+/16 | C,E,G/8 F,A,C+/8`,
   },
   {
-    id: 'say-can-you-hear',
-    title: 'Say Can You Hear (piano melody)',
-    level: 'Decoded songs',
-    bpm: 158,
-    decoded: true,
-    scale: 'A major',
-    hint: "Right-hand melody from your Songscription sheet, in A major: keys F Y U J K P ' (E F♯ G♯ A B, high C♯ E). Try it on Dream Keys (Shift+3), and start at a slower speed.",
-    // Right hand only, from the user's Songscription sheet of the Men I Trust
-    // piano part, A major; tied notes are joined into one long note.
-    // Lines: intro (A → E) | D F#m Amaj9 | D F#m Amaj9 | D F#m Amaj9 → D Amaj9 E ending
-    pattern: `r/3 A/0.5 G#/4.5 |
-              r/2 E+/1.5 E+/1 A/0.5 A/2 E/0.5 G#/1 A/3.5 | F#/4 |
-              r/2 E+/1.5 E+/1 A/0.5 A/2 E/0.5 G#/2.5 G#/0.5 A/0.5 G#/0.5 F#/1.5 E/2.5 F#/2.5 |
-              E+/1.5 E+/1 A/0.5 A/2 E/0.5 G#/1 A/3.5 | F#/3 E/0.5 C#+/7.5 | E/0.5 B/8.5`,
-  },
-  {
     id: 'tere-bina',
+    credits: { music: 'A. R. Rahman', film: 'Guru', year: 2007 }, // for the YouTube title and description (src/video/description.js)
     title: 'Tere Bina (piano melody)',
     level: 'Decoded songs',
     bpm: 75,
@@ -206,6 +191,7 @@ const RAW = [
   },
   {
     id: 'namo-namo-ji-shankara',
+    credits: { song: 'Namo Namo', music: 'Amit Trivedi', film: 'Kedarnath', year: 2018, lyrics: 'Amitabh Bhattacharya' }, // for the YouTube title and description (src/video/description.js)
     title: 'Namo Namo Ji Shankara (piano melody)',
     level: 'Decoded songs',
     bpm: 180,
@@ -226,133 +212,8 @@ const RAW = [
               F# E/0.5 G# E/0.5 E/3 | F#/3 E F#/0.5 G#/1.5`,
   },
   {
-    id: 'ram-ram',
-    title: 'Ram Ram (piano melody)',
-    level: 'Decoded songs',
-    bpm: 80,
-    decoded: true,
-    scale: 'D major',
-    hint: "Right-hand melody from your Songscription sheet, in D major: keys E D F Y H J K P ; ' (C♯ D E F♯ G A B, high C♯ D E). It walks down step by step from high D, so let your hand drift left bar by bar. The 16th-note pairs at the end of bars 1–3 are quick, so start with Listen & play at 75%.",
-    // Right hand only, from the user's Songscription sheet of "Ram Ram", D major, 4/4, q = 80.
-    // Chords: D Dmaj7 Bm7 | D/A G | D/F# Em7 | A/E D/A | D. Tied D4 in bar 4 joined.
-    pattern: `D+/1.5 E+/0.5 C#+/1.5 E+/0.25 C#+/0.25 |
-              B/1.5 C#+/0.5 A/1.5 B/0.25 A/0.25 |
-              G/1.5 A/0.5 F#/1.5 G/0.25 F#/0.25 |
-              E/0.75 D/0.75 C#/0.5 E/0.75 F#/0.75 A/0.5 |
-              D+/1 r/3`,
-  },
-  {
-    id: 'rangulu-ranguley',
-    title: 'Rangulu Ranguley (piano melody)',
-    level: 'Decoded songs',
-    bpm: 83,
-    decoded: true,
-    scale: 'D♭ major',
-    // the tune reaches G♭5, so the keys slide one place for this song (row = C4…G5)
-    layout: -1,
-    hint: "Right-hand melody from your Songscription sheet, in D♭ major. The keys slide one place for this song, so C is on A: W F T Y U O (D♭ F G♭ A♭ B♭, high D♭), plus K P ' ] for high C E♭ F G♭. Bars 5 and 7 to 8 have fast 16th-note runs, so listen first and start at 50%.",
-    // Right hand only, from the user's Songscription sheet of "Rangulu Ranguley" (Ramayana),
-    // D♭ major, 4/4, q = 83. Flats are written as sharps (D♭ = C#, E♭ = D#, G♭ = F#, A♭ = G#,
-    // B♭ = A#); tied notes joined. No layout reaches A♭3, so the three low notes go up an
-    // octave: B♭3 and A♭3 in bar 3, B♭3 in bar 5.
-    // Chords: D♭ | | | G♭ | E♭m7 | B | D♭ E♭m7 | Bmaj7 | (bar 9 bass G♭)
-    pattern: `r/0.5 C#+/0.5 C#/0.25 F/0.25 F#/0.5 C#+/0.75 C#/0.25 A#/0.25 C#/0.25 F#/0.25 G#/0.25 |
-              F#/0.25 F/0.5 F#/2.5 C#+/0.25 A#/0.25 F#/0.25 |
-              F/0.75 F#/0.75 A#/0.75 G#/0.75 F#/0.25 F/0.25 G#/0.5 |
-              F#/0.25 F/0.25 F#/3.25 C#/0.25 |
-              F/0.25 F#/0.25 C#+/0.25 A#/0.5 F#/0.25 F/0.25 G#/0.25 C#/0.25 F/0.25 F#/0.25 A#/0.25 C#/0.25 F/0.25 F#/0.25 A#/0.25 |
-              F#/0.25 F/0.5 F#/2.5 F#/0.25 A#/0.25 C+/0.25 |
-              C#+/0.25 G#/0.5 G#/0.75 C#+/0.25 C#+/0.25 C#+/0.25 A#/0.5 A#/0.5 C#+/0.5 C#+/0.25 |
-              C#+/0.25 D#+/0.25 D#+/0.75 F+/0.5 F#+/0.25 F+/0.25 C#+/0.25 C#+/0.25 A#/0.25 A#/0.25 C#+/0.25 C#+/0.5 |
-              G#/0.5 F#/0.25 F/0.75 r/2.5`,
-  },
-  {
-    id: 'povodhe-prema',
-    title: 'Povodhe Prema (piano melody)',
-    level: 'Decoded songs',
-    bpm: 71,
-    decoded: true,
-    scale: 'C♯ minor',
-    hint: "Right-hand melody from your Songscription sheet, in E major / C♯ minor: keys F Y U J K P [ ' (E F♯ G♯ A B, high C♯ D♯ E). The first eight bars are steady eighth notes rocking between two keys, so keep your hand still and let two fingers do the work. Listen first, then try it at 75%.",
-    // Right hand only, from the user's Songscription sheet of "Povodhe Prema" (Oy!), four sharps,
-    // 4/4, q = 71; the screenshot shows 10 bars. Tied notes joined. The sheet spans E4 to E6, too
-    // wide for any layout, so bars 1 to 8 sit an octave lower than written, except the G#4 and
-    // E4 that end bar 8. Bars 9 and 10 are as written. Bar 1 opens with C# A in place of the
-    // sheet's eighth rest and A, at the user's request, so it matches bar 3.
-    // Chords: F#m | C#m | F#m | C#m | A | B | C#m7 | B | Esus4 E/B | (bar 10 not labelled)
-    pattern: `C#+/0.5 A/0.5 C#+/0.5 A/0.5 C#+/0.5 A/0.5 C#+/0.25 D#+/0.25 E+/0.5 |
-              C#+/0.5 G#/0.5 C#+/0.5 G#/0.5 C#+/0.5 G#/0.5 C#+/0.5 G#/0.5 |
-              C#+/0.5 A/0.5 C#+/0.5 A/0.5 C#+/0.5 A/0.5 C#+/0.25 D#+/0.25 E+/0.5 |
-              C#+/0.5 G#/0.5 C#+/0.5 G#/0.5 C#+/0.5 G#/0.5 C#+/0.5 G#/0.5 |
-              C#+/0.5 A/0.5 C#+/0.5 A/0.5 C#+/0.5 A/0.5 C#+/0.5 A/0.5 |
-              D#+/0.5 B/0.5 D#+/0.5 B/0.5 D#+/0.5 B/0.5 D#+/0.5 B/0.5 |
-              E+/0.5 C#+/0.5 E+/0.5 C#+/0.5 E+/0.5 C#+/0.5 E+/0.5 C#+/0.5 |
-              D#+/0.5 B/0.5 D#+/0.5 B/0.5 D#+/0.5 B/0.5 D#+/0.5 G#/0.25 E/0.25 |
-              A/3.5 G#/0.25 F#/0.25 |
-              G#/3.5 G#/0.25 B/0.25`,
-  },
-  {
-    id: 'oye-bgm',
-    title: 'Oye BGM (piano melody)',
-    level: 'Decoded songs',
-    bpm: 138,
-    decoded: true,
-    scale: 'E♭ major',
-    // the tune peaks on G5 once it sits an octave down, so the keys slide two places (row = D4…A5)
-    layout: -2,
-    hint: "Top line of the melody from your Songscription sheet, in E♭ major. The keys slide two places for this song, so D is on A: Y J K O ; ' (B♭, high C D E♭ F G). The tune sways around the same few notes, but 138 BPM moves quickly, so listen first and start at 50%.",
-    // Top note of the right hand only, from the user's Songscription sheet of the "Oy!" piano
-    // BGM, E♭ major, 4/4, q = 138. Flats are written as sharps (E♭ = D#, B♭ = A#); tied notes
-    // joined. The whole tune is one octave below the sheet (B♭5 to G6 as written). The G6 that
-    // ends bar 10 is held through the tied low G5 at the start of bar 11.
-    // Chords: E♭ is the only one marked on the sheet.
-    pattern: `r/3 D#+/0.5 D+/0.5 |
-              D#+/1 A#/2 G+/0.5 C+/1 |
-              A#/1.5 r/0.5 A#/0.5 D#+/0.5 D+/0.5 |
-              D#+/1 A#/2 G+/0.5 C+/1 |
-              A#/2 r/0.5 D#+/0.5 D+/0.5 |
-              D#+/1 A#/2 G+/0.5 C+/1 |
-              A#/1.5 r/1 G+/0.5 F+/0.5 |
-              G+/1.5 F+/0.5 G+/1.5 F+/0.5 |
-              G+/1.5 F+/0.5 G+/0.5 F+/0.5 D#+/0.5 F+/0.5 |
-              G+/1 G+/2 G+/0.5 G+/1 |
-              F+/2 r/0.5 D#+/0.5 D+/0.5 |
-              D#+/2 r/2`,
-  },
-  {
-    id: 'oye-emotional-bgm',
-    title: 'Oye Emotional BGM (piano melody)',
-    level: 'Decoded songs',
-    bpm: 163,
-    decoded: true,
-    scale: 'C major',
-    // the tune reaches A5, so the keys slide two places for this song (row = D4…A5)
-    layout: -2,
-    hint: "Melody from your Songscription sheet, in C major, all white keys. The keys slide two places for this song, so D is on A: A S D F G H J K (D E F G A B, high C D), plus ' Enter for high G A. It is mostly quarter and half notes, but 163 BPM is quick, so listen first and start at 50%.",
-    // Melody from the user's Songscription sheet of the "Oy!" emotional BGM, C major, 4/4,
-    // q = 163, 16 bars. Written with octaves and chords: this takes the top note, except that
-    // the D5+D6 in bar 4 and C5+C6 in bar 5 use the lower note, because C6 and D6 have no key
-    // in any layout that also holds D4. The trill on the C in bar 4 is played as a plain note.
-    // Chords: C | | | | | D | | G | Dm | C | G/D | C | G/D Dm | C | G/D | C
-    pattern: `r/1 E C+ B |
-              C+/4 |
-              r/1 E C+ B |
-              C+/2 D+/2 |
-              r/1 C+ C+ B |
-              A/2 A/2 |
-              r/1 A B A |
-              G/4 |
-              r/1 D G F |
-              F/2 E/2 |
-              A+/2 G+/2 |
-              C+/4 |
-              r/1 A+ G+ F |
-              F/2 E/2 |
-              A+/2 G+/2 |
-              C+/4`,
-  },
-  {
     id: 'blinding-lights',
+    credits: { artist: 'The Weeknd', album: 'After Hours', year: 2020 }, // for the YouTube title and description (src/video/description.js)
     title: 'Blinding Lights (piano melody)',
     level: 'Decoded songs',
     bpm: 171,
@@ -371,30 +232,8 @@ const RAW = [
               A#/0.5 G F D# F/4.5`,
   },
   {
-    id: 'starboy',
-    title: 'Starboy (piano melody)',
-    level: 'Decoded songs',
-    bpm: 93,
-    decoded: true,
-    scale: 'A minor',
-    // the tune reaches A5, so the keys slide two places for this song (row = D4…A5)
-    layout: -2,
-    hint: "Right-hand melody from your Songscription sheet, in A minor, all white keys. The keys slide two places for this song, so D is on A: D F G (F G A), J K L (high C D E), ' Enter (high G A). Most bars repeat one note in a dotted rhythm, so listen first and start at 75%.",
-    // Right hand only, from the user's Songscription sheet of The Weeknd's "Starboy"
-    // (ft. Daft Punk), A minor, 4/4, q = 93, 8 bars. Tied notes joined (the C5 into bar 2,
-    // the A5s into bars 4 and 8).
-    // Chords: Am | G/A | F/A | G/A | Am | G/A | F/A (bars 2-8; bar 1 is the pickup)
-    pattern: `r/3 D+/0.25 D+/0.25 C+/0.25 C+/0.75 |
-              A/1 A/0.5 A/0.75 A/0.75 A/0.5 |
-              r/0.5 G/1 G/0.5 G/0.75 E+/0.25 E+/0.25 G+/0.25 E+/0.25 A+/0.75 |
-              F/1 F/0.5 F/0.75 F/0.75 F/0.5 |
-              r/0.5 G/1 G/0.5 G/0.5 D+/0.25 D+/0.25 D+/0.25 D+/0.25 D+/0.25 D+/0.25 |
-              D+/0.5 C+/0.25 A/0.75 A/0.5 A/0.75 A/0.75 A/0.5 |
-              r/0.5 G/1 G/0.5 G/0.75 E+/0.25 E+/0.25 G+/0.25 E+/0.25 A+/0.75 |
-              r/3.5`,
-  },
-  {
     id: 'pink-panther',
+    credits: { music: 'Henry Mancini' }, // for the YouTube title and description (src/video/description.js)
     title: 'Pink Panther Theme (opening)',
     level: 'Decoded songs',
     bpm: 116,
@@ -410,37 +249,14 @@ const RAW = [
               A/0.5 G/0.5 E/0.5 D/0.5 E/4`,
   },
   {
-    id: 'bbm-piano-piece',
-    title: 'B♭ minor piano piece (untitled)',
-    level: 'Decoded songs',
-    bpm: 92,
-    decoded: true,
-    scale: 'B♭ minor',
-    // the tune reaches A♭5, so the keys slide two places for this song (row = D4…A5)
-    layout: -2,
-    hint: "Right-hand melody from your Songscription sheet, in B♭ minor (five flats), almost all black keys. The keys slide two places for this song: Y (B♭), J (C), I O (D♭ E♭), ; (F) and ] (high A♭). The rising D♭ E♭ F run (I O ;) comes back in nearly every bar, so learn it first. 92 BPM is relaxed, so try 75% and then full speed.",
-    // Right hand only, from the user's Songscription sheet (title not shown), B♭ minor, 4/4,
-    // q = 92, 9 bars after a one-beat rest. Chords take their top note. Tied notes joined
-    // (each F5 carried over a bar line, the tied B♭ chords, and the last F5 into the final chord).
-    // Chords: B♭m7 | Fm7/A♭ A♭7 | G♭maj7 | E♭m7 A♭ | B♭m7 | Fm7/A♭ A♭7 | G♭maj7 | E♭m7 A♭ | B♭m
-    pattern: `r/1.5 A#/1 C#+/0.5 D#+/0.5 F+/1 |
-              G#+/1.5 A#/1 F+/0.5 D#+/0.25 F+/0.25 |
-              A#/0.5 D#+/0.5 C#+/0.5 A#/1 C#+/0.5 D#+/0.5 F+/1 |
-              D#+/1.5 C+/1 C#+/1 |
-              A#/1.5 A#/1 C#+/0.5 D#+/0.5 F+/1 |
-              G#+/1.5 A#/1 F+/0.5 D#+/0.25 F+/0.25 |
-              A#/0.5 D#+/0.5 C#+/0.5 A#/1 C#+/0.5 D#+/0.5 F+/1 |
-              D#+/1.5 C+/1 C#+/1 |
-              F+/0.5 F+/0.5 F+/0.25 D#+/0.25 F+/1.5 r/1`,
-  },
-  {
     id: 'moonu-just-the-two-of-us',
+    credits: { music: 'Anirudh Ravichander', film: '3 (Moonu)', year: 2012 }, // for the YouTube title and description (src/video/description.js)
     title: 'Moonu BGM: Just the Two of Us (piano melody)',
     level: 'Decoded songs',
     bpm: 101,
     decoded: true,
-    scale: 'D minor',
-    hint: "Right-hand melody from your two Songscription sheets, in D minor, an octave lower so it fits, on the normal keys: S D F G H (C D E F G, Sa Ri Ga Ma Pa), J I (A, B♭). It keeps falling back to D (Ri), and from bar 10 it circles D G G G F E. 101 BPM is gentle, so try 75% and then full speed.",
+    scale: 'A minor',
+    hint: "Right-hand melody from your two Songscription sheets, moved up to A minor, all white keys on the normal layout: H J K (G A B, Pa Da Ni), L ; ' Enter (high C D E F, Sa' Ri' Ga' Ma'). It keeps falling back to A (Da), and from bar 10 it circles A D D D C B. 101 BPM is gentle, so try 75% and then full speed.",
     // Right hand only, from the user's two Songscription sheets of the Moonu BGM "Just the two
     // of us" ("3 Bgm The piano n I"): 0-30 s (bars 1-13, q = 101) and 25-55 s (q = 99), which
     // overlap: the second sheet's bars 1-3 are the first's bars 11-13, so it joins at its bar 4
@@ -450,58 +266,408 @@ const RAW = [
     // Bars 1 and 5: E G F is E F, the G (Pa) dropped and the F (Ma) held for both (the user, 2026-11-19).
     // The notes below C4 are left out too, for the default layout (the user, 2026-11-19): the G
     // ending bar 20 is a rest and the A C B♭ bar after it is dropped.
+    // Transposed up 7 semitones, D minor to A minor (the user, 2026-11-26), so it now runs G4 to F5;
+    // the notes and chords described above are the sheets' D minor ones. The last bar's held
+    // note (A, D on the sheet) is left out too (the user, 2026-11-26): it ends on bar 20. (A recorded
+    // ending was tried in its place the same day and reverted.) Then G A C A G, the last part of
+    // that recording, added as the ending (the user, 2026-11-26): the G picks up at the end of bar 20.
+    // Bar 7's quick C B A G run is bar 3 instead, B G B C (the user, 2026-11-26).
+    // Bar 12's quick A B A G ending is A G in eighths, like bar 16 (the user, 2026-11-26).
     // Chords: Dm | Am7 | B♭maj7 | Gm7 Am7 | Dm | Am7 | B♭maj7 | Gm7 Am7 | Dm | Dm7/C | Gm | Am7 |
     //         Dm | Dm7/C | Gm | Am | Dm Am7 | Dm Am7 | Dm Am7 | Dm9 (the F Am/E bar dropped)
-    pattern: `r/3 E/0.5 F/0.5 |
-              D/2 r/1 D/0.5 C/0.5 |
-              E/1.5 C/1.5 E/0.5 F/0.5 |
-              D/2 r/1.5 C/0.5 |
-              E/2 r/1 E/0.5 F/0.5 |
-              D/2 r/1 D/0.5 C/0.5 |
-              E/1 F/0.25 E/0.25 D/0.25 C/0.25 r/1 E/0.5 F/0.5 |
-              D/2 r/1.5 C/0.5 |
-              E/2 r/2 |
-              D/0.5 G/0.5 G/0.5 G/0.5 F/0.5 E/0.5 F/1 |
-              D/0.5 G/0.5 G/0.5 G/0.5 F/0.5 E/0.5 F/1 |
-              D/0.5 G/0.5 G/0.5 G/0.5 F/0.5 E/0.5 D/0.25 E/0.25 D/0.25 C/0.25 |
-              C/0.5 D/0.5 E/0.5 F/0.5 E/2 |
-              D/0.5 G/0.5 G/0.5 G/0.5 F/0.5 E/0.5 F/1 |
-              D/0.5 A#/0.5 A/0.5 G/0.5 F/0.5 E/0.5 F/1 |
-              D/0.5 G/0.5 G/0.5 G/0.5 F/0.5 E/0.5 D/0.5 C/0.5 |
-              C/0.5 D/0.5 E/0.5 F/0.5 E/2 |
-              F/0.5 D/0.5 F/0.5 E/2.5 |
-              F/0.5 D/0.5 F/0.5 E/2.5 |
-              F/0.5 D/0.5 F/0.5 E/2 r/0.5 |
-              D/4`,
+    pattern: `r/3 B/0.5 C+/0.5 |
+              A/2 r/1 A/0.5 G/0.5 |
+              B/1.5 G/1.5 B/0.5 C+/0.5 |
+              A/2 r/1.5 G/0.5 |
+              B/2 r/1 B/0.5 C+/0.5 |
+              A/2 r/1 A/0.5 G/0.5 |
+              B/1.5 G/1.5 B/0.5 C+/0.5 |
+              A/2 r/1.5 G/0.5 |
+              B/2 r/2 |
+              A/0.5 D+/0.5 D+/0.5 D+/0.5 C+/0.5 B/0.5 C+/1 |
+              A/0.5 D+/0.5 D+/0.5 D+/0.5 C+/0.5 B/0.5 C+/1 |
+              A/0.5 D+/0.5 D+/0.5 D+/0.5 C+/0.5 B/0.5 A/0.5 G/0.5 |
+              G/0.5 A/0.5 B/0.5 C+/0.5 B/2 |
+              A/0.5 D+/0.5 D+/0.5 D+/0.5 C+/0.5 B/0.5 C+/1 |
+              A/0.5 F+/0.5 E+/0.5 D+/0.5 C+/0.5 B/0.5 C+/1 |
+              A/0.5 D+/0.5 D+/0.5 D+/0.5 C+/0.5 B/0.5 A/0.5 G/0.5 |
+              G/0.5 A/0.5 B/0.5 C+/0.5 B/2 |
+              C+/0.5 A/0.5 C+/0.5 B/2.5 |
+              C+/0.5 A/0.5 C+/0.5 B/2.5 |
+              C+/0.5 A/0.5 C+/0.5 B/2 G/0.5 |
+              A/0.5 C+/1 A/0.5 G/2`,
   },
   {
-    id: 'kanave-kanave',
-    title: 'Kanave Kanave (piano melody)',
+    id: 'nee-paata-madhuram',
+    credits: { music: 'Anirudh Ravichander', film: '3', year: 2012 }, // for the YouTube title and description (src/video/description.js)
+    title: 'Nee Paata Madhuram (piano melody)',
     level: 'Decoded songs',
-    bpm: 94,
+    bpm: 115,
     decoded: true,
     scale: 'A minor',
-    barBeats: 3.5, // 7/8: bar lines on the graphs every seven eighths
-    hint: "Right-hand melody from your Songscription sheet, in A minor, all white keys: H J K L ; ' (G A B, high C D E). It is in 7/8: seven quick notes a bar, counted 1-2-3-4 5-6-7. Bars 1 to 8 are one phrase, A A E A D C B, played three times and then A B C and a long B. Try 75% first.",
-    // Right hand only, from the user's Songscription sheet of "Kanave Kanave" ("The piano n I |
-    // Jus the two of us"), A minor, 7/8 (3.5 beats a bar), q = 94, 13 bars. Bars 1-8 as written
-    // (A4 to E5); bars 9-13 sit an octave higher on the sheet (A5 to D6) and are written an
-    // octave lower here, so it all fits the default keys. Top note of each chord (bars 9, 11, 13
-    // are chords on A5); grace notes and trills left out; tied notes joined.
-    // Chords: Am Em7/B | Em7/B | Am | Em7/B | Am | Em7/B | Am | Em7 | Am Em | | Fmaj7 | C G/D | Am
-    pattern: `A/0.5 A/0.5 E+/0.5 A/0.5 D+/0.5 C+/0.5 B/0.5 |
-              A/0.5 A/0.5 E+/0.5 A/0.5 D+/0.5 C+/0.5 B/0.5 |
-              A/0.5 A/0.5 E+/0.5 A/0.5 D+/0.5 C+/0.5 B/0.5 |
-              A/0.5 B/0.5 C+/0.5 B/2 |
-              A/0.5 A/0.5 E+/0.5 A/0.5 D+/0.5 C+/0.5 B/0.5 |
-              A/0.5 A/0.5 E+/0.5 A/0.5 D+/0.5 C+/0.5 B/0.5 |
-              A/0.5 A/0.5 E+/0.5 A/0.5 D+/0.5 C+/0.5 B/0.5 |
-              A/0.5 B/0.5 C+/0.5 B/2 |
-              A/0.5 A/0.5 A/0.5 A/0.5 A/0.5 A/1 |
-              A/0.5 B/0.5 C+/0.5 B/1 A/0.5 G/0.5 |
-              A/0.5 A/0.5 A/0.5 A/0.5 A/0.5 A/1 |
-              A/0.5 D+/0.5 C+/0.5 B/1 A/0.5 G/0.5 |
-              A/0.5 A/0.5 A/0.5 A/0.5 A/0.5 r/1`,
+    hint: "Right-hand melody from your Songscription sheet, in A minor, all white keys on the normal layout: F (E), H J K (G A B), L ; (high C D). Bars 1 to 8 rock J L J L K H (A C A C B G, Da Sa Da Sa Ni Pa). From bar 9 it turns into J ; L K J K J H (A D C B A B A G). Try 75% first.",
+    // Right hand only, from the user's Songscription sheet of "3 (Telugu) - Nee Paata Madhuram"
+    // (Anirudh), C major / A minor, 4/4, q = 115; the screenshot shows 14 bars. Bars 1 to 12 as
+    // written (E4 to D5). The sheet then climbs to D6, too wide for any layout, so the 16th-note
+    // run that ends bar 12 (C5 D5 E5 G5) and bars 13 and 14 sit an octave lower. Bars 13 and 14
+    // then match bars 9 and 10.
+    // Chords: Fmaj7 | Em7 | Dm7 | Cmaj7 | Fmaj7 | Em7 | Dm7 | Cmaj7 | Am | G/A | Am | Em7 | Dm7 | Em7
+    pattern: `A/0.5 C+/0.5 A/0.5 C+/0.5 B/0.5 G/1.5 |
+              A/0.5 C+/0.5 D+/1 C+/0.5 B/1.5 |
+              A/0.5 C+/0.5 A/0.5 C+/0.5 B/0.5 G/1.5 |
+              A/0.5 E/1.5 A/2 |
+              A/0.5 C+/0.5 A/0.5 C+/0.5 B/0.5 G/1.5 |
+              A/0.5 C+/0.5 D+/1 C+/0.5 B/1.5 |
+              A/0.5 C+/0.5 A/0.5 C+/0.5 B/0.5 G/1.5 |
+              A/0.5 E/1.5 A/2 |
+              A/0.5 D+/0.5 C+/0.5 B/0.5 A/0.5 B/0.5 A/0.5 G/0.5 |
+              A/0.5 D+/0.5 C+/0.5 B/0.5 A/0.5 B/1.5 |
+              A/0.5 D+/0.5 C+/0.5 B/0.5 A/0.5 B/0.5 A/0.5 G/0.5 |
+              A/0.5 D+/0.5 C+/0.5 B/0.5 A/0.5 B/0.5 C/0.25 D/0.25 E/0.25 G/0.25 |
+              A/0.5 D+/0.5 C+/0.5 B/0.5 A/0.5 B/0.5 A/0.5 G/0.5 |
+              A/0.5 D+/0.5 C+/0.5 B/0.5 A/0.5 B/1.5`,
+  },
+  {
+    id: 'eppudainna',
+    // no credits yet: the sheet doesn't name the film or composer
+    title: 'Eppudainna (piano melody)',
+    level: 'Decoded songs',
+    bpm: 93,
+    decoded: true,
+    scale: 'F minor',
+    hint: "Right-hand melody from your Songscription sheet, in F minor (four flats), on the normal layout: R (E♭), G H (F G), U I (A♭ B♭), L (high C). Bars 2 to 8 keep coming back to U G, then climb R G H and hold H. Bar 9 ends the first part on a long G key (F). From bar 10 it jumps up G to L and walks down I L I H G. Try 75% first.",
+    // Right hand only, from the user's Songscription sheet "Eppudainna", A♭ major / F minor, 4/4,
+    // q = 93; the screenshot shows 12 bars, as written (E♭4 to C5). Tied notes joined (the G in
+    // bars 2, 3, 6 and 7, the E♭ in bars 5 and 9). Flats as sharps: E♭ = D#, A♭ = G#, B♭ = A#.
+    // Chords: E♭11 | Fm A♭maj7 | D♭maj9 E♭11 | Fm A♭maj7 | D♭maj9 E♭11 | Fm A♭maj7 |
+    // D♭maj9 E♭11 | Fm A♭maj7 | D♭maj9 E♭11 | Fm | Fm | Fm
+    pattern: `r/2 F/1.5 F/0.25 G/0.25 |
+              G#/0.5 F/0.5 r/1 D#/0.25 F/0.25 G/1 F/0.25 G/0.25 |
+              G#/0.5 F/0.5 r/1 D#/0.25 F/0.25 G/1 F/0.25 G/0.25 |
+              G#/0.5 F/0.5 r/1 G#/0.5 F/0.5 r/1 |
+              D#/0.5 F/0.25 D#/0.5 F/0.25 D#/0.25 F/0.25 G/1.5 F/0.25 G/0.25 |
+              G#/0.5 F/0.5 r/1 D#/0.25 F/0.25 G/1 F/0.25 G/0.25 |
+              G#/0.5 F/0.5 r/1 D#/0.25 F/0.25 G/1 F/0.25 G/0.25 |
+              G#/0.5 F/0.5 r/1 G#/0.5 F/0.5 r/1 |
+              D#/0.5 F/0.25 D#/0.5 F/0.25 D#/0.5 F/2 |
+              r/0.25 F/0.25 F/0.25 C+/0.25 C+/0.5 C+/0.5 A#/0.5 C+/0.25 A#/0.25 G/0.5 F/0.5 |
+              A#/0.5 C+/0.25 A#/0.25 G/0.5 F/0.5 F/0.5 G/0.5 F/0.25 G/0.75 |
+              r/0.5 F/0.5 C+/0.5 C+/0.5 A#/0.25 A#/0.25 C+/0.25 A#/0.25 G/0.25 F/0.25 F/0.5`,
+  },
+  {
+    id: 'manam-theme',
+    credits: { music: 'Anup Rubens', film: 'Manam', year: 2014 }, // for the YouTube title and description (src/video/description.js)
+    title: 'Manam Theme (piano melody)',
+    level: 'Decoded songs',
+    bpm: 70,
+    decoded: true,
+    scale: 'D minor',
+    barBeats: 3, // 6/8: two groups of three eighths a bar
+    layout: -2, // the row runs D4 to A5
+    hint: "Right-hand melody from your Songscription sheet, in D minor. The keys slide two places for this song, so D is on A: F G (G A), Y (B♭), J K L (high C D E), ; ' Enter (high F G A). It is in 6/8: count 1-2-3 4-5-6. Bars 2 and 4 hold the high A, then climb K ; Enter; from bar 8 it walks down to a long G key (A). Try 75% first.",
+    // Right hand only, from the user's Songscription sheet of the Manam theme, D minor (one flat),
+    // 6/8 (3 beats a bar), q = 70, 10 bars, as written (G4 to A5), which fits layout -2.
+    // Chords: (none) | Dm | Gm | Dm | Gm | Dm Am | Dm Am | Dm C | B♭ Gm | A7
+    pattern: `r/2.5 A+/0.25 G+/0.25 |
+              A+/1.5 D+/0.5 F+/0.5 A+/0.5 |
+              G+/1.5 r/1 A+/0.25 G+/0.25 |
+              A+/1.5 D+/0.5 F+/0.5 A+/0.5 |
+              G+/1.5 r/1 D+/0.25 E+/0.25 |
+              F+/1 A+/0.25 G+/0.25 E+/1 D+/0.25 E+/0.25 |
+              F+/0.5 F+/0.5 A+/0.25 G+/0.25 E+/1 D+/0.25 E+/0.25 |
+              F+/0.5 E+/0.5 D+/0.5 E+/0.5 D+/0.5 C+/0.5 |
+              D+/0.5 C+/0.5 A#/0.5 C+/0.5 A#/0.75 G/0.25 |
+              A/3`,
+  },
+  {
+    id: 'arjun-reddy-sad-bgm',
+    credits: { music: 'Harshavardhan Rameshwar', film: 'Arjun Reddy', year: 2017 }, // for the YouTube title and description (src/video/description.js)
+    title: 'Arjun Reddy Sad BGM (piano melody)',
+    level: 'Decoded songs',
+    bpm: 109,
+    decoded: true,
+    scale: 'C major',
+    hint: "Right-hand melody from your Songscription sheet, a semitone down in C major, all white keys on the normal layout: S (C, Sa), F G H J (E F G A, Ga Ma Pa Da), L (high C, Sa'). Each line goes L L J H, then a G H G H G H rocking run, then J J H, G G F and back down to S. Bars 9 to 16 repeat bars 1 to 8. Try 75% first.",
+    // Right hand only, from the user's Songscription sheet "Arjun Reddy sad BGM in piano",
+    // D♭ major (five flats), 3/4, q = 109, 16 bars: bars 9 to 16 repeat bars 1 to 8.
+    // Moved a semitone down to C major (user, 2026-11-26), so C4 to C5, all white keys.
+    // Chords (after the move): C | | | | F | | C (bars 1, 6, 8), the same again in bars 9 to 16
+    pattern: `C+/1 C+/1.5 A/0.5 | G/3 |
+              C+/1 C+/1.5 A/0.5 | G/3 |
+              F/0.5 G/0.5 F/0.5 G/0.5 F/0.5 G/0.5 |
+              A/1 A/1.5 G/0.5 | F/1 F/1.5 E/0.5 | C/3 |
+              C+/1 C+/1.5 A/0.5 | G/3 |
+              C+/1 C+/1.5 A/0.5 | G/3 |
+              F/0.5 G/0.5 F/0.5 G/0.5 F/0.5 G/0.5 |
+              A/1 A/1.5 G/0.5 | F/1 F/1.5 E/0.5 | C/3`,
+  },
+  {
+    id: 'moonu-sad-emotional-bgm',
+    credits: { music: 'Anirudh Ravichander', film: '3 (Moonu)', year: 2012 }, // for the YouTube title and description (src/video/description.js)
+    title: 'Moonu Sad Emotional BGM (piano melody)',
+    level: 'Decoded songs',
+    bpm: 85,
+    decoded: true,
+    scale: 'A minor',
+    hint: "Right-hand melody from your Songscription sheet, in A minor, all white keys on the normal layout: H J K (G A B, Pa Da Ni), L ; (high C D, Sa' Ri'), ' Enter (high E F, Ga' Ma'). From bar 9 it carries on with Just the Two of Us, moved up to start on B. It keeps coming back to J ' J J ' (A E A A E, Da Ga' Da Da Ga'), then ; L J K (D C A B, Ri' Sa' Da Ni). 85 BPM is gentle, so try full speed after one Listen.",
+    // Right hand only, from the user's Songscription sheet "3 movie sad emotional Bgm | Moonu
+    // movie bgm" (piano arrangement), A minor, 4/4, q = 85, 11 bars, as written (G4 to E5),
+    // which fits the normal layout. Tied notes joined; staccato played as written lengths.
+    // Shortened (user, 2026-11-26): the G pickup (bar 1) and bars 4-7 left out, so the opening
+    // phrase plays twice (bars 2-3, then 8-9 leading into the ending), and the two-bar ending
+    // (bars 10-11) plays twice: 8 bars. Bar 6 ends on a short B, so bar 7 starts B B like bars 5 and 6.
+    // Then (the user, 2026-11-26) "Moonu BGM: Just the Two of Us" carries on from bar 9, exactly
+    // as in its own entry but 7 semitones up (D minor to A minor) so it starts on B: 21 bars,
+    // its notes G4 to F5. The whole song is 29 bars at this song's 85 BPM.
+    // Its quick C B A G run (bar 15 here) is B G B C, as in its own entry (the user, 2026-11-26).
+    // Bar 20's quick A B A G ending is A G in eighths, also as in its own entry.
+    // Chords: Am | Dm Am/C G | Am | Dm Am/C G | F/A Am/E Em/G | F/A Am/E Em/D | F/A Am/E Em/G | F/A Am/E Em/D
+    pattern: `A/0.5 E+/1 A/1.5 A/0.5 E+/0.5 | D+/1 C+/0.5 A/0.5 B/2 |
+              A/0.5 E+/1 A/1.5 A/0.5 E+/0.5 | D+/1 C+/0.5 A/0.5 B/1.5 B/0.5 |
+              B/0.5 C+/1 A/0.5 B/1 r/0.5 B/0.5 |
+              B/0.5 C+/1 A/0.5 G/1 r/0.5 B/0.5 |
+              B/0.5 C+/1 A/0.5 B/1 r/0.5 B/0.5 |
+              B/0.5 C+/1 A/0.5 G/1 r/1 |
+              r/3 B/0.5 C+/0.5 |
+              A/2 r/1 A/0.5 G/0.5 |
+              B/1.5 G/1.5 B/0.5 C+/0.5 |
+              A/2 r/1.5 G/0.5 |
+              B/2 r/1 B/0.5 C+/0.5 |
+              A/2 r/1 A/0.5 G/0.5 |
+              B/1.5 G/1.5 B/0.5 C+/0.5 |
+              A/2 r/1.5 G/0.5 |
+              B/2 r/2 |
+              A/0.5 D+/0.5 D+/0.5 D+/0.5 C+/0.5 B/0.5 C+/1 |
+              A/0.5 D+/0.5 D+/0.5 D+/0.5 C+/0.5 B/0.5 C+/1 |
+              A/0.5 D+/0.5 D+/0.5 D+/0.5 C+/0.5 B/0.5 A/0.5 G/0.5 |
+              G/0.5 A/0.5 B/0.5 C+/0.5 B/2 |
+              A/0.5 D+/0.5 D+/0.5 D+/0.5 C+/0.5 B/0.5 C+/1 |
+              A/0.5 F+/0.5 E+/0.5 D+/0.5 C+/0.5 B/0.5 C+/1 |
+              A/0.5 D+/0.5 D+/0.5 D+/0.5 C+/0.5 B/0.5 A/0.5 G/0.5 |
+              G/0.5 A/0.5 B/0.5 C+/0.5 B/2 |
+              C+/0.5 A/0.5 C+/0.5 B/2.5 |
+              C+/0.5 A/0.5 C+/0.5 B/2.5 |
+              C+/0.5 A/0.5 C+/0.5 B/2 r/0.5 |
+              A/4`,
+  },
+  {
+    id: 'oye-sad-emotional-bgm',
+    credits: { music: 'Yuvan Shankar Raja', film: 'Oye', year: 2009 }, // for the YouTube title and description (src/video/description.js)
+    title: 'Oye Sad Emotional BGM (piano melody)',
+    level: 'Decoded songs',
+    bpm: 80,
+    decoded: true,
+    scale: 'C major',
+    // beats where two eighths are beamed off the beat (src/songs/sheet.js): the 2nd and 3rd
+    // notes of bar 3 (Sa' Ni) and bar 4 (Ni Da), after their 0.875-beat first notes
+    beams: [8.875, 12.875],
+    hint: "Your melody from the Record tab, in C major, all white keys on the normal layout: S D F (C D E, Sa Ri Ga), G H J K (F G A B, Ma Pa Da Ni), L ; (high C D, Sa' Ri'). Bars 1 and 2 leap F up to L (E to high C) and turn K L. Bars 5 to 8 are one line played twice: D H G G F D, then H and down to S. 80 BPM is gentle, so try full speed.",
+    // From the user's Record tab sheet (2026-11-27), 4/4, q = 80, 8 bars (C4 to D5), with the
+    // user's timing by ear (2026-11-27): bars 3 and 4 open 0.875 + 0.5 + 0.5 beats (the 2nd and
+    // 3rd beamed), bars 5 and 7 open 0.75 + 0.5 + 0.5 and end on a 1-beat Ri, and the last Pa is
+    // 1 beat with Sa held 2. Many other lengths were tried and reverted; this is the final feel.
+    pattern: `E/0.5 C+/0.5 B/0.5 C+/2 r/0.5 |
+              E/0.5 C+/0.5 B/0.5 C+/1 D+/1 r/0.5 |
+              C+/0.875 C+/0.5 B/0.5 A/1 A/1 r/0.125 |
+              A/0.875 B/0.5 A/0.5 G/2 r/0.125 |
+              D/0.75 G/0.5 F/0.5 F/1 E/1 D/1 |
+              G/1 C/2 r/0.5 |
+              D/0.75 G/0.5 F/0.5 F/1 E/1 D/1 |
+              G/1 C/2 r/0.5`,
+  },
+  {
+    id: 'oye-piano-bgm',
+    credits: { music: 'Yuvan Shankar Raja', film: 'Oye', year: 2009 }, // for the YouTube title and description (src/video/description.js)
+    title: 'Oye Piano BGM (piano melody)',
+    level: 'Decoded songs',
+    bpm: 138,
+    decoded: true,
+    scale: 'E♭ major',
+    hint: "Right-hand melody from your Songscription sheet, an octave lower, in E♭ major on the normal layout: R (E♭, ga), G H (F G, Ma Pa), I (B♭, ni), L ; [ (high C D E♭, Sa' Ri' ga'), and S (C, Sa) in bar 10. Bars 1 to 7 keep circling [ ; [ I (E♭ D E♭ B♭) with a long I. From bar 7 it rocks H G H G (G F G F) and ends on a long R. At 138 BPM, start at 50 to 75%.",
+    // Right hand only, from the user's Songscription sheet "oye telugu movie piano bgm", E♭ major,
+    // 4/4, q = 138, 12 bars. Where two or three notes are played together, only the lowest is kept
+    // (the user, 2026-11-27). Written an octave lower than the sheet (C5 to E♭6, so C4 to E♭5).
+    // Tied notes joined (into the bar they start in). Bar 10's G6, tied from the chord before,
+    // is no new key, so the lowest note there, C, holds on through it.
+    // Flats as sharps: E♭ = D#, B♭ = A#.
+    pattern: `r/3 D#+/0.5 D+/0.5 |
+              D#+/1 A#/2 G/0.5 C+/1 |
+              A#/1.5 r/0.5 A#/0.5 D#+/0.5 D+/0.5 |
+              D#+/1 A#/2 G/0.5 C+/1 |
+              A#/2 r/0.5 D#+/0.5 D+/0.5 |
+              D#+/1 A#/2 G/0.5 C+/1 |
+              A#/1.5 r/1 G/0.5 F/0.5 |
+              G/1.5 F/0.5 G/1.5 F/0.5 |
+              G/1.5 F/0.5 G/0.5 F/0.5 D#/0.5 F/0.5 |
+              G/1 C/2 C/0.5 G/1 |
+              F/2 r/0.5 D#/0.5 D/0.5 |
+              D#/2 r/2`,
+  },
+  {
+    id: 'my-sweet-lord',
+    credits: { artist: 'Troye Sivan' }, // for the YouTube title and description (src/video/description.js)
+    title: 'My Sweet Lord (piano melody)',
+    level: 'Decoded songs',
+    bpm: 123,
+    decoded: true,
+    scale: 'B major',
+    layout: -2, // D4 to A5: the melody reaches high G♯
+    hint: "Right-hand melody from your Songscription sheet, in B major. It runs from D♯ up to high G♯, so the song moves the keyboard to the D-to-A layout: W (D♯), S (E), R T (F♯ G♯), H (B), I (C♯), K (D), O L (D♯ E), ; (F), [ ] (high F♯ G♯). The opening hook is ] [ L [ (G♯ F♯ E F♯) falling to a long I (C♯). Bar 6 slips off the scale to ; and K (F and D). 123 BPM is gentle, so try 75% and then full speed.",
+    // Right hand only, from the user's Songscription sheet of Troye Sivan's "My Sweet Lord"
+    // (Official Audio), B major, 4/4, q = 123, 15 bars. Tied notes joined (into the bar they
+    // start in). Bar 6's E♯ is written F and its ♮D as D. Two low notes are moved up an octave
+    // so the song fits one layout (D4 to A5): bar 11's B3 pickup, and bar 15's D♯4 C♯4, which
+    // then repeats bar 13 exactly.
+    // Chords: B | C♯m | E | C♯m | E | Fm(♭5) | F♯m | B | F♯m | B | F♯m | B | F♯m | B
+    pattern: `r G#+ F#+/0.5 E+ F#+/1 |
+              E+/0.5 C#+/3 |
+              r G#+ F#+/0.5 E+ F#+/1 |
+              E+/0.5 C#+/0.5 B/0.5 C#+/0.5 E+/0.5 C#+ |
+              r G#+ F#+/0.5 E+ G#+/1 |
+              F+ D+/1 B D+/0.5 |
+              C#+/2.5 B/0.5 G#/0.5 F#/8.5 |
+              r E+/0.5 D#+/0.5 B/0.5 F#/0.5 E/0.5 D#/0.5 |
+              B/0.5 F#/3.5 |
+              B/1.5 E+/0.5 D#+/0.5 B/0.5 D#+/0.5 E+/0.5 |
+              D#+/0.5 C#+/3.5 |
+              B D#+/0.5 E+/0.5 D#+/0.5 B/0.5 F#/0.5 E/0.5 |
+              D#+/0.5 C#+/3.5`,
+  },
+  {
+    id: 'jealous-guy',
+    credits: { artist: 'The Weeknd' }, // for the YouTube title and description (src/video/description.js)
+    title: 'Jealous Guy (piano melody)',
+    level: 'Decoded songs',
+    bpm: 87,
+    decoded: true,
+    scale: 'F♯ major',
+    layout: -1, // C4 to G5: the melody runs from low C♯ to high F♯
+    hint: "Right-hand melody from your two Songscription sheets, in F♯ major (six sharps), on the C-to-G layout: W E (C♯ D♯), F (E♯, played as F), T Y U (F♯ G♯ A♯), J (B), O P (C♯ D♯), ; (E, once in bar 13), ] (high F♯). Bars 1 and 3 run up and down around O (C♯) and settle on long Y and E (G♯, D♯). Bars 5 and 7 climb E F T Y, then U O quickly. Then it rocks U O U O (A♯ C♯), and the last line climbs W E T to a long T (F♯). 87 BPM is slow, so try full speed.",
+    // Right hand only, from the user's Songscription sheet of The Weeknd's "Jealous Guy"
+    // (Official Audio), F♯ major, 4/4, q = 87, two screenshots: bars 1 to 12, then 13 to 19.
+    // The opening bar, all rest, is left out. E♯ is written F; bar 14's ♮E is E. The last F♯
+    // is tied over three bars (bars 17 to 19), joined into one 10-beat note.
+    // Bar 12 (r A♯ C♯ A♯ C♯/2) is left out: bar 13 repeats it (the user, 2026-11-30).
+    pattern: `r C#+/0.5 D#+/0.5 F#+/0.5 D#+/0.5 C#+/0.5 A#/0.5 |
+              G#/4 |
+              r G#/0.5 A#/0.5 C#+/0.5 A#/0.5 G#/0.5 F#/0.5 |
+              D#/4 |
+              r D#/0.5 F/0.5 F#/0.5 G#/0.5 A#/0.75 C#+/0.25 |
+              C#+/4 |
+              r D#/0.5 F/0.5 F#/0.5 G#/0.5 A#/0.75 C#+/0.25 |
+              D#+/4 |
+              r/0.5 A#/0.5 C#+/0.5 A#/0.5 C#+/1.5 A#/0.5 |
+              C#+/0.5 B/0.5 B/3 |
+              r/0.5 A#/0.5 C#+/0.5 A#/0.5 C#+/1.5 A#/0.5 |
+              C#+/0.5 D#+/0.5 E+/3 |
+              r/0.5 A#/0.5 A#/0.5 A#/0.5 A#/1.5 A#/0.5 |
+              A#/0.5 G#/0.5 F#/3 |
+              r/0.5 C#/0.5 D#/0.5 F#/0.5 F#/10`,
+  },
+  {
+    id: 'uppenantha',
+    credits: { song: 'Uppenantha', music: 'Devi Sri Prasad', film: 'Aarya 2', year: 2009 }, // for the YouTube title and description (src/video/description.js)
+    title: 'Uppenantha (piano melody)',
+    level: 'Decoded songs',
+    bpm: 90,
+    decoded: true,
+    scale: 'B♭ minor',
+    hint: "The main phrase from your Songscription sheet, right hand only, in B♭ minor (five flats), on the normal layout: G (F, also the single note at the start), Y U I (G♭ A♭ B♭), L P (high C D♭), [ Enter (high E♭ F). Bars 1 and 3 go I I I P L, then step down; bar 2 is Y Y Y I U; bar 4 climbs [ [ Enter and lands on a long I (B♭). 90 BPM, so try 75% first.",
+    // Right hand only, from the user's Songscription sheet of "Aarya-2 - Uppenantha"
+    // (Devi Sri Prasad), B♭ minor, 4/4, q = 90. Only the first line (bars 1 to 4) is kept,
+    // the main part (the user, 2026-12-01). Tied notes joined. Flats as sharps:
+    // G♭ = F#, A♭ = G#, B♭ = A#, D♭ = C#, E♭ = D#.
+    // A single F4 (1/2 beat) is added before bar 1 (the user, 2026-12-01).
+    // Chords: B♭m | G♭ A♭ | B♭m | E♭m7 B♭m
+    pattern: `F/0.5 |
+              A#/0.5 A#/0.5 A#/0.5 C#+/0.25 C+/0.5 A#/0.5 G#/0.5 F#/0.5 F/0.25 |
+              F#/0.5 F#/0.5 F#/0.5 A#/0.25 G#/1.75 F/0.5 |
+              A#/0.5 A#/0.5 A#/0.5 C#+/0.25 C+/0.5 A#/0.5 G#/0.5 A#/0.5 C#+/0.25 |
+              D#+/0.5 D#+/0.5 F+/0.5 C#+/0.25 A#/2.25`,
+  },
+  {
+    id: 'less-than-zero-melody',
+    credits: { artist: 'The Weeknd', album: 'Dawn FM', year: 2022 }, // for the YouTube title and description (src/video/description.js)
+    title: 'Less Than Zero (piano melody)',
+    level: 'Decoded songs',
+    bpm: 143,
+    decoded: true,
+    scale: 'C major',
+    layout: -2, // D4 to A5: the melody runs up to high A
+    hint: "Right-hand melody from your Songscription sheet, in C major (all white keys), on the D-to-A layout: F (G), G H (A B), J K L (C D E), ; ' (high F G), Enter (high A). It runs up F G H J K L ; ' (G to high G) four times, then the whole song plays once more. The hook is K J K (D C D) then L J (E C). Over Am7 and Em7 it goes ' ' ' ' K K K (high G four times, then D), then K J J L. 143 BPM is quick, so start at 50–75%.",
+    // Right hand only, from the user's Songscription sheet of The Weeknd's "Less Than Zero"
+    // (Official Lyric Video), C major, 4/4, q = 143 (18 bars, 17 kept). Tied notes joined (into the bar
+    // they start in). Layout D4 to A5 for the high G and A.
+    // The Am7 and Em7 bars (G G A G G G C D ... in the first sheet) are replaced with the
+    // user's second Songscription sheet of the same song (G G G G D D D | D C C E), and
+    // the A before them is held through its bar as in that sheet (the user, 2026-12-02).
+    // The opening bar (the G-to-high-G run) is left out (the user, 2026-12-02).
+    // Everything up to the four runs plays twice, then the closing D C (the user, 2026-12-02).
+    // Chords: G | C | | F | | C | | F | | Am7 | | Em7 | | G7 | | | | C
+    pattern: `D+/1.5 C+/1.5 D+/1.5 |
+              C+/1.5 E+ C+ |
+              B/1.5 A/2.5 |
+              A+/2 G+/2 |
+              D+/1.5 C+/1.5 D+/1.5 |
+              C+/1.5 E+ C+ |
+              B/1.5 B/1 C+/0.5 A/5 |
+              r/0.5 G+/0.5 G+/0.5 G+/0.5 G+/0.5 D+/0.5 D+/0.5 D+/0.5 |
+              D+/0.5 C+/0.5 C+ E+/2 |
+              r/0.5 G+/0.5 G+/0.5 G+/0.5 G+/0.5 D+/0.5 D+/0.5 D+/0.5 |
+              D+/0.5 C+/0.5 C+ E+ D+/0.5 C+/0.5 |
+              G/0.5 A/0.5 B/0.5 C+/0.5 D+/0.5 E+/0.5 F+/0.5 G+/0.5 |
+              G/0.5 A/0.5 B/0.5 C+/0.5 D+/0.5 E+/0.5 F+/0.5 G+/0.5 |
+              G/0.5 A/0.5 B/0.5 C+/0.5 D+/0.5 E+/0.5 F+/0.5 G+/0.5 |
+              G/0.5 A/0.5 B/0.5 C+/0.5 D+/0.5 E+/0.5 F+/0.5 G+/0.5 |
+              D+/1.5 C+/1.5 D+/1.5 |
+              C+/1.5 E+ C+ |
+              B/1.5 A/2.5 |
+              A+/2 G+/2 |
+              D+/1.5 C+/1.5 D+/1.5 |
+              C+/1.5 E+ C+ |
+              B/1.5 B/1 C+/0.5 A/5 |
+              r/0.5 G+/0.5 G+/0.5 G+/0.5 G+/0.5 D+/0.5 D+/0.5 D+/0.5 |
+              D+/0.5 C+/0.5 C+ E+/2 |
+              r/0.5 G+/0.5 G+/0.5 G+/0.5 G+/0.5 D+/0.5 D+/0.5 D+/0.5 |
+              D+/0.5 C+/0.5 C+ E+ D+/0.5 C+/0.5 |
+              G/0.5 A/0.5 B/0.5 C+/0.5 D+/0.5 E+/0.5 F+/0.5 G+/0.5 |
+              G/0.5 A/0.5 B/0.5 C+/0.5 D+/0.5 E+/0.5 F+/0.5 G+/0.5 |
+              G/0.5 A/0.5 B/0.5 C+/0.5 D+/0.5 E+/0.5 F+/0.5 G+/0.5 |
+              G/0.5 A/0.5 B/0.5 C+/0.5 D+/0.5 E+/0.5 F+/0.5 G+/0.5 |
+              D+/1.5 C+/1.5 r`,
+  },
+  {
+    id: 'dude-movie-bgm',
+    credits: { music: 'Sai Abhyankar', film: 'Dude', year: 2025 }, // for the YouTube title and description (src/video/description.js)
+    title: 'Dude Movie BGM (piano melody)', // named by the user (2026-12-03); the sheet's song is "Oorum Blood"
+    level: 'Decoded songs',
+    bpm: 110, // the sheet says 130; slowed down (the user, 2026-12-03)
+    decoded: true,
+    scale: 'B♭ minor',
+    hint: "Right-hand melody from your Songscription sheet, in B♭ minor, on the normal keys: G (F), U (A♭), J (A, over F7), I (B♭), L (C), P (D♭), [ (E♭), Enter (high F). Most of the song is I then P P P L P P P (B♭ D♭ D♭ D♭ C D♭ D♭ D♭), answered by L P P L I L I U (C D♭ D♭ C B♭ C B♭ A♭). 110 BPM, so start at 75%.",
+    // Right hand only, from the user's Songscription sheet of "Oorum Blood" (Dude, 2025,
+    // music Sai Abhyankar), B♭ minor (5 flats), 4/4, q = 130, 17 bars. Tied notes joined into
+    // the bar they start in. Fits the normal layout (F4 to F5). Of the opening bar (rest, F E♭ A
+    // over F7) only the A is kept, as a pickup (the user, 2026-12-03); the closing half rest is left out.
+    // It ends on the long high F: the sheet's last five bars (from the rest before D♭ C D♭) are
+    // left out (the user, 2026-12-03). The last F is one note held to the end (it was F then F held).
+    // The answering bar keeps the sheet's first C (D, D♭ and B were tried there, 2026-12-03); both
+    // times it plays, its first two notes are swapped: so it goes C D♭ D♭ C B♭ C B♭ A♭ (the user, 2026-12-03).
+    // In the bar of six D♭s, the sixth is a high F (the user, 2026-12-03; dotted fourth and fifth were tried).
+    // Chords: F7 | B♭m | G♭maj7 | B♭m | G♭maj7 | B♭m | G♭maj7 A♭ | B♭m | G♭maj7 | B♭m E♭m |
+    //         G♭maj7 F7 | B♭m E♭m | G♭maj7 F7 | B♭m E♭m | G♭maj7/D♭ F7 | B♭m E♭m | G♭maj7
+    pattern: `A/0.5 |
+              A#/0.5 C#+/0.5 C#+/0.5 C#+/0.5 C+/0.5 C#+/0.5 C#+/0.5 C#+/0.5 |
+              C+/0.5 D#+/0.5 C#+/0.5 C+/0.5 A#/0.5 C+/0.5 A#/0.5 G#/0.5 |
+              A#/0.5 C#+/0.5 C#+/0.5 C#+/0.5 C+/0.5 C#+/0.5 C#+/0.5 C#+/0.5 |
+              C+/0.5 D#+/0.5 C#+/0.5 C+/0.5 A#/0.5 C+/0.5 A#/0.5 G#/0.5 |
+              A#/0.5 C#+/0.5 C#+/0.5 C#+/0.5 C#+/0.5 C#+/0.5 F+/0.5 D#+/0.5 |
+              C#+ C+/0.5 A#/0.5 C+ A#/0.5 G#/0.5 |
+              G#/0.5 G#/0.5 C+ A#/0.5 G#/0.5 A#/0.5 A#/1 |
+              G#/3.5 |
+              A# C#+/0.5 D#+/0.25 C#+/0.25 A# C+/0.5 C#+/0.25 C+/0.25 |
+              G# A#/0.5 C+/0.25 A#/0.25 F G#/0.5 A/0.5 |
+              A# C#+/0.5 D#+/0.5 A#/0.5 C+/0.5 F+/3`,
   },
 ];
 

@@ -18,3 +18,10 @@ describe('decoded songs', () => {
     }
   });
 });
+
+describe('song library', () => {
+  it('gives every song its own id (Delete removes a song by id)', () => {
+    const ids = SONG_LIBRARY.map(s => s.id);
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+  });
+});

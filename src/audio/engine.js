@@ -8,7 +8,7 @@ import { pluckSamples, veenaSamples } from './pluck.js';
 //                 └→ reverb convolver  → wet ┘
 //   dreamy voices also → dream send → long convolver → master
 let ctx = null;
-let bus, master, chorusWet, reverbWet, dreamIn;
+let bus, master, chorusWet, reverbWet, dreamIn, compressor;
 const settings = { volume: 0.7, reverb: 0.25, chorus: 0 };
 
 const voices = new VoiceManager(startVoice, stopVoice);
@@ -19,7 +19,7 @@ function ensure() {
   ctx.addEventListener('statechange', checkAudio);
   startWatch();
 
-  const compressor = ctx.createDynamicsCompressor();
+  compressor = ctx.createDynamicsCompressor();
   compressor.connect(ctx.destination);
   master = ctx.createGain();
   master.connect(compressor);
@@ -479,6 +479,14 @@ export const engine = {
   now() {
     wake();
     return ctx.currentTime;
+  },
+  // Everything heard from the speakers, as a MediaStream (for recording a video).
+  // Call the returned function to stop the tap.
+  tapOutput() {
+    wake();
+    const dest = ctx.createMediaStreamDestination();
+    compressor.connect(dest);
+    return { stream: dest.stream, release: () => { try { compressor.disconnect(dest); } catch { /* context rebuilt */ } } };
   },
   // Play a note on its own (not tied to a key) starting at `when` for `duration` seconds
   playNote(freq, instrumentId, when, duration) {

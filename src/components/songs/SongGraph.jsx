@@ -7,8 +7,13 @@ import { SWARA_BY_SEMITONE } from '../../songs/carnatic.js';
 //   solid  = i => true for notes drawn solid with their swara names (Find: up to the cursor;
 //            Play along: the notes you hit), joined by a line in the order they come
 //   cursor = a dashed line after that note (Find only)
+//   twinkle = { semitone, id }: every shown dot of that note, in any octave, twinkles like a
+//            star (Find: the key you just played, the user 2026-12-01); a new id restarts it
 // Spaced by the song's beats, with a faint line at each bar (4 beats); it scrolls along to the
 // newest solid note. Higher dots are higher notes, one row per semitone.
+// sa = semitones Sa was moved (a decoded song's saShift): swara names and the Sa lines count from it.
+// Find and Play along leave it at 0 (the user, 2026-12-01): after a Sa move the names follow the
+// keys, Sa = C, so a song moved to A minor reads Da Ni Sa..., not its own scale's swaras.
 const PX_PER_BEAT = 30;
 const ROW = 7;
 const TOP = 6;
@@ -31,7 +36,7 @@ const aboveDot = (pitches, i) => {
 };
 
 // barBeats = beats in a bar, for the bar lines (song.barBeats: 3.5 for a 7/8 song; default 4)
-export default function SongGraph({ notes, faint = 0, solid, cursor = null, range = graphRange(notes), barBeats = 4 }) {
+export default function SongGraph({ notes, faint = 0, solid, cursor = null, twinkle = null, range = graphRange(notes), barBeats = 4, sa = 0 }) {
   const [lo, hi] = range;
   const box = useRef(null);
   const first = notes[0]?.beat ?? 0;
@@ -62,7 +67,7 @@ export default function SongGraph({ notes, faint = 0, solid, cursor = null, rang
     <div className="find-graph" ref={box}>
       <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} aria-hidden="true">
         {Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map(p => (
-          <line key={p} x1="4" x2={width - 4} y1={y(p)} y2={y(p)} stroke="currentColor" strokeWidth="0.6" opacity={p % 12 === 0 ? 0.4 : 0.15} />
+          <line key={p} x1="4" x2={width - 4} y1={y(p)} y2={y(p)} stroke="currentColor" strokeWidth="0.6" opacity={(((p - sa) % 12) + 12) % 12 === 0 ? 0.4 : 0.15} />
         ))}
         {bars.map(b => (
           <line key={b} x1={SIDE + (b - first) * PX_PER_BEAT} x2={SIDE + (b - first) * PX_PER_BEAT} y1={TOP} y2={height - TOP} stroke="currentColor" strokeWidth="0.6" opacity="0.2" />
@@ -74,12 +79,21 @@ export default function SongGraph({ notes, faint = 0, solid, cursor = null, rang
         {cursor > 0 && (
           <line x1={x(notes[cursor - 1]) + 7} x2={x(notes[cursor - 1]) + 7} y1={TOP} y2={height - TOP} stroke="var(--accent, currentColor)" strokeWidth="1.5" strokeDasharray="3 3" opacity="0.8" />
         )}
+        {twinkle && (
+          <g key={twinkle.id}>
+            {shownIdx.filter(i => notes[i].semitone === twinkle.semitone).map(i => (
+              <g key={i} transform={`translate(${x(notes[i])} ${y(pitch(notes[i]))})`}>
+                <path className="graph-twinkle" d="M0 -9 L2 -2 L9 0 L2 2 L0 9 L-2 2 L-9 0 L-2 -2 Z" fill="var(--accent, currentColor)" />
+              </g>
+            ))}
+          </g>
+        )}
         {shownIdx.map((i, k) => {
           const n = notes[i];
           const on = solid(i);
           return (
             <text key={i} x={x(n)} y={aboveDot(shownPitches, k) ? y(pitch(n)) - 6 : y(pitch(n)) + 13} textAnchor="middle" fontSize="10"
-              fontWeight={on ? 600 : undefined} opacity={on ? 1 : 0.4} fill="currentColor">{SWARA_BY_SEMITONE[n.semitone]}</text>
+              fontWeight={on ? 600 : undefined} opacity={on ? 1 : 0.4} fill="currentColor">{SWARA_BY_SEMITONE[(((n.semitone - sa) % 12) + 12) % 12]}</text>
           );
         })}
       </svg>

@@ -93,7 +93,7 @@ export default function RhythmExercise({ exercise, piano, onProgress, onComplete
     frame.current = requestAnimationFrame(tick);
   }
 
-  // Space: Start when ready, Stop while the demo or your turn is running
+  // left Shift: Start when ready, Stop while the demo or your turn is running
   const halt = () => { stop(); setMode('ready'); setBeat(null); };
   const spaceAction = useRef();
   spaceAction.current = mode === 'ready' ? () => { onStart?.(); begin('play'); } : halt;
@@ -127,8 +127,8 @@ export default function RhythmExercise({ exercise, piano, onProgress, onComplete
       </div>
       <div className="exercise-actions">
         <button onClick={() => begin('demo')} disabled={mode !== 'ready'}>🔊 Listen first</button>
-        <button className="primary" onClick={() => { onStart?.(); begin('play'); }} disabled={mode !== 'ready'}>▶ Start{registerStartStop && <> <kbd>Space</kbd></>}</button>
-        {mode !== 'ready' && <button onClick={halt}>Stop{registerStartStop && <> <kbd>Space</kbd></>}</button>}
+        <button className="primary" onClick={() => { onStart?.(); begin('play'); }} disabled={mode !== 'ready'}>▶ Start{registerStartStop && <> <kbd>Shift</kbd></>}</button>
+        {mode !== 'ready' && <button onClick={halt}>Stop{registerStartStop && <> <kbd>Shift</kbd></>}</button>}
         <span className="rhythm-speed">
           Speed
           {SPEEDS.map(v => (

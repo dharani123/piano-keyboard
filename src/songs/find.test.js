@@ -15,15 +15,17 @@ describe('find one by one', () => {
 
   it('moves the cursor on the next note only, and finds the note after the last one found', () => {
     const notes = findNotes(parseSong('E G F D')).map(n => ({ semitone: n.semitone, oct: n.oct }));
-    const play = (state, ...keys) => keys.reduce((st, k) => step(st, notes, k, 0), state);
+    const play = (state, ...keys) => keys.reduce((st, k, i) => step(st, notes, k, 0, i ? { semitone: keys[i - 1], oct: 0 } : null), state);
     expect(play({ run: 0, found: 0 }, 4)).toEqual({ run: 1, found: 1 });
-    expect(play({ run: 0, found: 0 }, 4, 0, 2, 7)).toEqual({ run: 2, found: 2 }); // wrong keys change nothing
+    expect(play({ run: 0, found: 0 }, 0, 2, 4, 7)).toEqual({ run: 2, found: 2 }); // wrong keys change nothing
     expect(play({ run: 2, found: 2 }, 4)).toEqual({ run: 2, found: 2 }); // only the next note after the cursor counts
     expect(play({ run: 0, found: 2 }, 4, 7)).toEqual({ run: 2, found: 2 }); // from the start again
     expect(play({ run: 1, found: 2 }, 5)).toEqual({ run: 1, found: 2 }); // the 3rd note is only found in line
-    expect(play({ run: 1, found: 2 }, 7, 5)).toEqual({ run: 3, found: 3 });
-    expect(play({ run: 3, found: 3 }, 2)).toEqual({ run: 4, found: 4 });
-    expect(play({ run: 4, found: 4 }, 2)).toEqual({ run: 4, found: 4 }); // the end
+    expect(play({ run: 1, found: 2 }, 7)).toEqual({ run: 1, found: 2 }); // the right note, but not after E
+    expect(play({ run: 1, found: 2 }, 4, 7, 5)).toEqual({ run: 3, found: 3 }); // E G F in sequence
+    expect(play({ run: 1, found: 2 }, 4, 0, 7)).toEqual({ run: 1, found: 2 }); // a wrong key breaks the sequence
+    expect(play({ run: 3, found: 3 }, 5, 2)).toEqual({ run: 4, found: 4 });
+    expect(play({ run: 4, found: 4 }, 5, 2)).toEqual({ run: 4, found: 4 }); // the end
   });
 
   it('needs the same key in the same octave', () => {

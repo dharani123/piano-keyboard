@@ -78,8 +78,10 @@ const noteFor = (code, shift) => (voiceDigit(code, shift) !== null ? null : note
 export function keyAction(code, shift = false) {
   const note = noteFor(code, shift);
   if (note) return h => h.noteDown(note);
-  // Space = Start / Stop / Try again, like a left Shift tap (it was the sustain pedal until 2026-11-09)
-  if (code === 'Space') return h => h.startStop();
+  // Space does nothing (it was the sustain pedal until 2026-11-09, then Start / Stop until the user
+  // removed it 2026-11-30; a left Shift tap still starts and stops). Kept as a no-op so it doesn't
+  // click a focused button or scroll the page.
+  if (code === 'Space') return () => {};
   if (code === 'KeyZ') return h => h.octave(-1);
   if (code === 'KeyX') return h => h.octave(1);
   if (code === 'ArrowLeft') return h => h.transpose(-1);

@@ -194,6 +194,8 @@ button.primary { background: var(--accent); color: var(--accent-ink); border-col
 select.piano-option { padding: 2px 6px; }
 .piano-option input { accent-color: var(--muted); margin: 0; }
 .piano.no-outlines .key { border-color: transparent; }
+/* and the small keyboard pictures in lesson text are hidden completely (the user, 2026-11-27) */
+.hide-outlines .minikeys { display: none; }
 .colours-gray .piano.no-outlines .black { background: transparent; }
 .colours-gray .piano.no-outlines .black.down { background: var(--black-key-down); }
 
@@ -306,6 +308,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 }
 .slot-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 14px; }
 .slot-head .link { margin-left: auto; padding: 0; }
+.slot-head .link + .link { margin-left: 12px; }
 
 .result { text-align: center; padding: 4px 0; }
 .result-stars { font-size: 44px; letter-spacing: 6px; color: #3a3d46; }
@@ -598,6 +601,8 @@ button.link.inline { display: inline; padding: 0; font-size: 13px; text-decorati
 .rhythm-speed { display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; font-size: 12px; color: var(--muted); }
 .rhythm-speed button { padding: 3px 8px; font-size: 12px; }
 .rhythm-speed button.active { border-color: var(--accent); color: var(--accent); }
+.lesson-modes { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+.lesson-modes button.active { border-color: var(--accent); color: var(--accent); }
 .st-playhead { fill: var(--accent); opacity: .75; pointer-events: none; }
 .st-line { stroke: var(--muted); stroke-width: 1; }
 .st-ledger { stroke: var(--text); stroke-width: 1.2; }
@@ -612,9 +617,26 @@ button.link.inline { display: inline; padding: 0; font-size: 13px; text-decorati
 .choice-option { min-width: 90px; }
 .choice-option .slope { display: block; margin: 2px auto; }
 .playback-graph .slope { display: block; margin: 4px auto 6px; }
+/* Play it back: two equal halves, graph centred in the left, staff centred in the right */
+.playback-answer { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 16px; min-height: 40px; }
+.playback-answer > * { display: flex; justify-content: center; min-width: 0; }
+.playback-answer.graph-only { grid-template-columns: 1fr; }
+/* Ear Training: the pattern on a staff instead of a graph */
+.answer-staff { display: flex; justify-content: center; min-height: 40px; }
+.choice-option .staff-figure { margin: 0; }
+.answer-staff .staff-figure { flex-direction: column; align-items: center; margin: 0; }
 .playback-slots b { margin: 0 4px; }
+.playback-slots b.qa-answer { margin-left: 28px; } /* Q and A: the answer starts here */
 .find-panel { text-align: center; min-width: 0; }
 .find-panel .exercise-actions { justify-content: center; }
+/* a played note's dots twinkle in the Find graph */
+.graph-twinkle { pointer-events: none; animation: graph-twinkle 0.6s ease-out forwards; }
+.graph-twinkle { transform-box: fill-box; transform-origin: center; }
+@keyframes graph-twinkle {
+  0%   { opacity: 0; transform: scale(0.3) rotate(0deg); }
+  30%  { opacity: 1; transform: scale(1.2) rotate(20deg); }
+  100% { opacity: 0; transform: scale(0.5) rotate(60deg); }
+}
 .find-prompt { margin: 4px 0; }
 .find-graph { overflow-x: auto; width: 100%; max-width: 100%; margin: 4px 0 6px; padding-bottom: 4px; }
 .find-graph svg { display: block; }
@@ -633,3 +655,51 @@ button.link.inline { display: inline; padding: 0; font-size: 13px; text-decorati
 .gap-slider input[type="range"] { width: 110px; accent-color: var(--muted); }
 .gap-slider .gap-value { font-family: ui-monospace, monospace; min-width: 44px; }
 .listen-timing { display: inline-flex; flex-wrap: wrap; gap: 10px; }
+
+/* Make video (Decoded songs): the recording dialog with a live preview */
+.video-dialog { background: var(--panel); color: inherit; border: 1px solid var(--muted); border-radius: 10px; padding: 18px 20px; width: min(760px, calc(100vw - 32px)); }
+.video-dialog::backdrop { background: rgba(0, 0, 0, .7); }
+.video-dialog h3 { margin: 0 0 12px; }
+.video-dialog p { margin: 10px 0 16px; color: var(--muted); font-size: 14px; }
+.video-preview { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; background: #111318; margin-bottom: 10px; }
+.video-dialog.reel .video-preview { width: auto; height: min(60vh, 560px); aspect-ratio: 9 / 16; margin: 0 auto 10px; }
+.video-error { color: var(--wrong) !important; }
+.yt-upload { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; font-size: 14px; }
+.yt-upload label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); }
+.yt-upload input, .yt-upload textarea { font: inherit; color: inherit; background: var(--bg); border: 1px solid #3a3d45; border-radius: 6px; padding: 6px 8px; }
+.yt-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.yt-row label { flex-direction: row; align-items: center; gap: 6px; }
+.yt-note { color: var(--muted); font-size: 14px; }
+
+/* Record tab */
+.record { padding: 16px 20px; }
+.record h2 { margin: 0 0 6px; }
+.record h3 { margin: 18px 0 6px; font-size: 15px; }
+.record input[type=number] { width: 64px; }
+.record-check { margin-left: 14px; font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
+.record-btn.on { background: #c0392b; border-color: #c0392b; color: #fff; }
+.record-staff { display: flex; flex-direction: column; gap: 4px; overflow-x: auto; }
+.record-bars { border-collapse: collapse; font-size: 14px; }
+.record-bars td { padding: 2px 12px 2px 0; }
+.record-bars td:first-child { color: var(--muted); }
+.record-pattern { width: 100%; max-width: 720px; font-family: monospace; font-size: 13px; }
+
+/* Listen: the song's sheet music under the piano, with a moving line */
+.listen-sheet { flex-basis: 100%; display: flex; flex-direction: column; gap: 2px; overflow-x: auto; margin-top: 6px; }
+.listen-sheet .staff-figure { margin: 0; }
+.staff.clickable { cursor: pointer; }
+.tape { display: inline-flex; gap: 6px; }
+.tape button { min-width: 40px; }
+
+/* Hear again / Stop: the width stays put when the label changes */
+.hear-label { display: inline-grid; justify-items: center; }
+.hear-label > span { grid-area: 1 / 1; }
+.hear-label > .off { visibility: hidden; }
+/* sheet editing: + and − at every note (the user, 2026-12-03) */
+.st-step { cursor: pointer; }
+.st-step circle { fill: var(--panel, #24262c); stroke: var(--accent); stroke-width: 1.2; }
+.st-step text { fill: var(--accent); font: 700 12px system-ui, sans-serif; pointer-events: none; }
+.st-step:hover circle { fill: var(--accent); }
+.st-step:hover text { fill: #fff; }
+.sheet-title .sheet-edit { margin-left: 10px; font-size: 12px; padding: 2px 10px; text-transform: none; letter-spacing: 0; }
+.sheet-title .sheet-edit-error { margin-left: 10px; color: #e57373; }

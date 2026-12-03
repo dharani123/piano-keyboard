@@ -11,7 +11,7 @@ export const FLOW_BPM = 52; // slower than the Carnatic 70 (the user, 2026-11-16
 export const FLOW_SPEEDS = [0.5, 0.75, 1];
 export const DEFAULT_SPEED = 0.75;
 
-const SWARA_OF = { C: 'Sa', D: 'Ri', E: 'Ga', F: 'Ma', G: 'Pa' };
+const SWARA_OF = { C: 'Sa', D: 'Ri', E: 'Ga', F: 'Ma', G: 'Pa', A: 'Da', B: 'Ni' };
 
 // patterns: [{ title, names: ['C', 'D', ...] }]
 export function buildFlow(patterns, from = 0) {

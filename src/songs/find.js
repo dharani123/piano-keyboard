@@ -1,6 +1,6 @@
 // Find one by one (Decoded songs, the user 2026-11-19): decode a song yourself, like Play it
-// back in Ear Training but on the real song. C V N M play the next 1 to 4 notes after the cursor
-// (the end of the line), and B steps the cursor back. A long graph plots each note
+// back in Ear Training but on the real song. B plays the song from the cursor (the end of the
+// line) and B again stops it; V and N step the cursor back and on (the user, 2026-12-01). A long graph plots each note
 // as you play it in line from the start of the song. Playing the note after the last one found
 // finds it. Only the next note after the cursor counts (the user, 2026-11-19): any other key just
 // sounds and the cursor stays (the song's first note no longer restarts the line; use B or the
@@ -18,10 +18,13 @@ export function findNotes(song) {
 }
 
 // One key played. run = the cursor (notes played in line), found = notes found so far.
-// The next note after the cursor moves it on (and finds a new note when it passes found);
-// anything else changes nothing.
-export function step({ run, found }, notes, semitone, oct) {
-  if (isNext(notes[run], semitone, oct)) return { run: run + 1, found: Math.max(found, run + 1) };
+// prev = the key played just before this one ({ semitone, oct }, or null).
+// The next note after the cursor moves it on (and finds a new note when it passes found), but
+// only straight after the note before it: the sequence has to match, not the single note (the
+// user, 2026-12-01). At the very start no note comes before it. Anything else changes nothing.
+export function step({ run, found }, notes, semitone, oct, prev = null) {
+  const inLine = run === 0 || (!!prev && isNext(notes[run - 1], prev.semitone, prev.oct));
+  if (inLine && isNext(notes[run], semitone, oct)) return { run: run + 1, found: Math.max(found, run + 1) };
   return { run, found };
 }
 

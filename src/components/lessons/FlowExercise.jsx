@@ -113,8 +113,8 @@ export default function FlowExercise({ exercise, piano, onProgress, onComplete, 
         <button onClick={() => jump(seg.index)}>↻ Again</button>
         <button onClick={() => jump(seg.index + 1)} disabled={seg.index + 1 >= patterns.length}>Skip ▶</button>
         {running
-          ? <button onClick={halt}>■ Stop <kbd>Space</kbd></button>
-          : <button className="primary" onClick={begin}>▶ Start <kbd>Space</kbd></button>}
+          ? <button onClick={halt}>■ Stop <kbd>Shift</kbd></button>
+          : <button className="primary" onClick={begin}>▶ Start <kbd>Shift</kbd></button>}
         <span className="rhythm-speed">
           Speed
           {FLOW_SPEEDS.map(v => (

@@ -775,7 +775,7 @@ export const UNITS = [
             list: [
               'Left hand: pinky (5) on `S`, ring (4) on `D`, middle (3) on `F`, index (2) on `G`',
               'Right hand: index (2) on `H`, middle (3) on `J`, ring (4) on `K`, pinky (5) on `L`',
-              'Both thumbs (1) rest on `Space`, which starts, stops and retries exercises',
+              'Both thumbs (1) rest on `Space` (it plays nothing); a left `Shift` tap starts, stops and retries exercises',
             ],
           },
           'You will get finger numbers instead of note names. Play each one without looking down. If you miss twice, the key glows.',

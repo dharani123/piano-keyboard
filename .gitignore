@@ -5,3 +5,8 @@ piano_samples/
 *.mp3
 *.wav
 *.m4a
+# falling-notes videos made with "Make video" (for YouTube; they carry song audio)
+videos/
+# YouTube upload: OAuth client and sign-in token (would give anyone the channel)
+youtube-client.json
+.youtube-token.json

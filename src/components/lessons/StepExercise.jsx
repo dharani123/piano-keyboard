@@ -53,7 +53,7 @@ export default function StepExercise({ exercise, piano, onProgress, onComplete }
   const timed = (replay && !replayStep.together && replay.length > 1 && replay)
     || (step?.listen && !step.chord && step.listen.length > 1 && step.listen);
   // gaps are drawn again per prompt (its step), not per key pressed while answering it
-  const timing = useListenTiming(timed ? timed.length : 2, replay ? state.steps.slice(0, state.index + 1).findLastIndex(s => s.play) : state.index);
+  const timing = useListenTiming();
   function audition(ns, chord) {
     const start = engine.now() + 0.05;
     const at = timing.starts(ns.length);

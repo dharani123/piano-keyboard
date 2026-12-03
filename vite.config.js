@@ -2,8 +2,13 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { youtubeUpload } from './server/youtube.js';
+import { removeSongEntry } from './server/removeSong.js';
+import { shiftNoteInLibrary } from './server/editNote.js';
 
 const PROGRESS_FILE = 'saved-progress.json';
+const VIDEO_DIR = 'videos';
 
 // GET/POST /__progress reads and writes saved-progress.json, so practice
 // progress lives in the repo and follows a commit to another laptop.
@@ -39,7 +44,157 @@ function progressFile() {
   };
 }
 
+// /__video saves a song's falling-notes video (src/video/record.js) as an MP4 with ffmpeg
+// (H.264 + AAC, which YouTube and Instagram take as is). In three steps:
+//   POST /__video/begin?name=slug&fps&offset&duration[&reel=1]  body: the recorded sound (WebM).
+//     Starts ffmpeg; `offset` = seconds into the sound where the picture starts. Replies { id }.
+//   POST /__video/frames?id  body: JPEG frames one after another, in order.
+//   POST /__video/end?id  finishes the MP4 and replies { file, info, caption }.
+//   (POST /__video/cancel?id stops and deletes it.)
+// Saved as videos/<slug>/<slug>.mp4 with the YouTube title and description (X-Video-Info,
+// URI-encoded) in <slug>.txt. Never overwrites a video: a second one becomes <slug>-2.mp4 and so on.
+// With reel=1 it is the Instagram reel, <slug>_reel.mp4 (then <slug>_reel-2.mp4) in the same
+// folder; no <slug>.txt is written for it, and its X-Reel-Caption header is saved as
+// instagram_reel_text.txt, replacing the last one.
+function videoFiles() {
+  return {
+    name: 'video-files',
+    configureServer(server) {
+      const dir = path.resolve(server.config.root, VIDEO_DIR);
+      const jobs = new Map();
+      let nextId = 1;
+      const header = (req, name) => { try { return req.headers[name] && decodeURIComponent(req.headers[name]); } catch { return null; } };
+      server.middlewares.use('/__video', (req, res) => {
+        const reply = (status, body) => {
+          res.statusCode = status;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify(body));
+        };
+        if (req.method !== 'POST') return reply(405, { error: 'POST only' });
+        const url = new URL(req.url, 'http://x');
+        const step = url.pathname.replace(/^\//, '');
+        const q = url.searchParams;
+
+        if (step === 'begin') {
+          const name = (q.get('name') || 'song').replace(/[^a-z0-9-]/gi, '') || 'song';
+          const reel = q.get('reel') === '1';
+          const fps = Number(q.get('fps')) || 60;
+          const offset = Math.max(0, Number(q.get('offset')) || 0);
+          const duration = Number(q.get('duration')) || 0;
+          const chunks = [];
+          req.on('data', c => chunks.push(c));
+          req.on('end', () => {
+            const folder = path.join(dir, name);
+            fs.mkdirSync(folder, { recursive: true });
+            const base = reel ? `${name}_reel` : name;
+            let file = `${base}.mp4`;
+            for (let i = 2; fs.existsSync(path.join(folder, file)); i++) file = `${base}-${i}.mp4`;
+            const audio = path.join(folder, `.${file}.webm`);
+            fs.writeFileSync(audio, Buffer.concat(chunks));
+            const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error',
+              '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
+              '-ss', String(offset), '-i', audio,
+              '-map', '0:v', '-map', '1:a', ...(duration ? ['-t', String(duration)] : []),
+              '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', String(fps),
+              '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', path.join(folder, file)]);
+            const job = { ff, folder, file, name, reel, audio, err: '', done: null,
+              info: header(req, 'x-video-info'), caption: reel ? header(req, 'x-reel-caption') : null };
+            job.done = new Promise(resolve => ff.on('close', code => { fs.rmSync(audio, { force: true }); resolve(code); }));
+            ff.stderr.on('data', d => { job.err += d; });
+            ff.stdin.on('error', () => { /* ffmpeg stopped early; its exit code tells */ });
+            ff.on('error', e => { job.err += e.message; });
+            const id = String(nextId++);
+            jobs.set(id, job);
+            reply(200, { id });
+          });
+          return;
+        }
+
+        const id = q.get('id');
+        const job = jobs.get(id);
+        if (!job) return reply(404, { error: `No video job ${id}` });
+
+        if (step === 'frames') {
+          req.on('data', c => { if (!job.ff.stdin.write(c)) { req.pause(); job.ff.stdin.once('drain', () => req.resume()); } });
+          req.on('end', () => reply(200, { ok: true }));
+          return;
+        }
+        if (step === 'cancel') {
+          jobs.delete(id);
+          job.ff.kill('SIGKILL');
+          job.done.then(() => fs.rmSync(path.join(job.folder, job.file), { force: true }));
+          return reply(200, { ok: true });
+        }
+        if (step === 'end') {
+          jobs.delete(id);
+          job.ff.stdin.end();
+          job.done.then(code => {
+            if (code !== 0) return reply(500, { error: `ffmpeg failed: ${job.err.slice(-300)}` });
+            const { folder, name } = job;
+            const infoFile = path.join(folder, `${name}.txt`);
+            // a reel keeps only its video and caption (the user, 2026-12-02): no YouTube <slug>.txt
+            if (job.info && !job.reel) fs.writeFileSync(infoFile, job.info);
+            if (job.caption) fs.writeFileSync(path.join(folder, 'instagram_reel_text.txt'), job.caption);
+            reply(200, { file: `${VIDEO_DIR}/${name}/${job.file}`, info: job.info && !job.reel ? `${VIDEO_DIR}/${name}/${name}.txt` : null,
+              caption: job.caption ? `${VIDEO_DIR}/${name}/instagram_reel_text.txt` : null });
+          });
+          return;
+        }
+        reply(404, { error: `Unknown step ${step}` });
+      });
+    },
+  };
+}
+
+// POST /__songs/delete { id } deletes a decoded song for good: its entry is cut out
+// of src/songs/library.js (there is no restore; git history still has it).
+function songFiles() {
+  return {
+    name: 'song-files',
+    configureServer(server) {
+      const file = path.resolve(server.config.root, 'src/songs/library.js');
+      server.middlewares.use('/__songs/delete', (req, res) => {
+        if (req.method !== 'POST') { res.statusCode = 405; return res.end(); }
+        let raw = '';
+        req.on('data', c => { raw += c; });
+        req.on('end', () => {
+          try {
+            const { id } = JSON.parse(raw);
+            const next = typeof id === 'string' && removeSongEntry(fs.readFileSync(file, 'utf8'), id);
+            if (!next) { res.statusCode = 404; return res.end(`No song "${id}" in library.js`); }
+            fs.writeFileSync(file, next);
+            res.end('ok');
+          } catch (e) {
+            res.statusCode = 500;
+            res.end(String(e.message ?? e));
+          }
+        });
+      });
+      // POST /__songs/note { id, event, delta }: moves a note of the song's pattern a semitone
+      // up (+1) or down (-1), from the + and − on its sheet music (server/editNote.js)
+      server.middlewares.use('/__songs/note', (req, res) => {
+        if (req.method !== 'POST') { res.statusCode = 405; return res.end(); }
+        let raw = '';
+        req.on('data', c => { raw += c; });
+        req.on('end', () => {
+          try {
+            const { id, event, delta } = JSON.parse(raw);
+            const ok = typeof id === 'string' && Number.isInteger(event) && (delta === 1 || delta === -1);
+            const next = ok && shiftNoteInLibrary(fs.readFileSync(file, 'utf8'), id, event, delta);
+            if (!next) { res.statusCode = 404; return res.end(`Can't edit note ${event} of "${id}" in library.js`); }
+            fs.writeFileSync(file, next);
+            res.end('ok');
+          } catch (e) {
+            res.statusCode = 500;
+            res.end(String(e.message ?? e));
+          }
+        });
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), progressFile()],
-  server: { watch: { ignored: [`**/${PROGRESS_FILE}`] } },
+  plugins: [react(), progressFile(), videoFiles(), songFiles(), youtubeUpload({ videoDir: VIDEO_DIR })],
+  server: { watch: { ignored: [`**/${PROGRESS_FILE}`, `**/${VIDEO_DIR}/**`, '**/youtube-client.json', '**/.youtube-token.json'] } },
 });

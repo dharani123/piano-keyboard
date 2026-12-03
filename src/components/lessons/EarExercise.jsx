@@ -25,7 +25,7 @@ export default function EarExercise({ exercise, piano, onProgress, onComplete, r
   const round = state.rounds[state.index];
   const total = state.rounds.length;
   const voiceFor = r => r.voice ?? piano.instrumentId;
-  const timing = useListenTiming(2, state.index);
+  const timing = useListenTiming();
   const GAP = timing.gap(0); // C → mystery note
 
   useEffect(() => piano.lockTranspose(), []);

@@ -100,7 +100,7 @@ export default function Course({ units, lessons, progress, update, piano, title 
             {!unit.lessons?.[0]?.sectionTitle && <div className="unit-title">{u + 1}. {unit.title}</div>}
             {lessons.map((l, i) => l.unit !== u ? null : (
               <Fragment key={l.id}>
-              {l.sectionTitle && l.sectionTitle !== lessons[i - 1]?.sectionTitle && (
+              {l.sectionTitle && (l.unit !== lessons[i - 1]?.unit || l.sectionTitle !== lessons[i - 1]?.sectionTitle) && (
                 <div className="section-title"><span className="lesson-link-num">{l.sectionNum}</span>{l.sectionTitle}</div>
               )}
               <button

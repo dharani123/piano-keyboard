@@ -70,7 +70,7 @@ function Accidental({ acc, x, y }) {
 }
 
 // One staff's worth of items, already laid out
-function Voice({ placed, clef, top, ink, hairpins = [] }) {
+function Voice({ placed, clef, top, ink, hairpins = [], onStep }) {
   const bottom = top + 4 * S;
   const yOf = d => bottom - (d - REF[clef]) * (S / 2);
   const stepOf = d => d - REF[clef];
@@ -98,6 +98,15 @@ function Voice({ placed, clef, top, ink, hairpins = [] }) {
     out.push(<rect key={`beam${g[0]}`} x={x1 - 0.8} y={up ? beamY : beamY - 4.5} width={x2 - x1 + 1.6} height={4.5} fill={ink(false)} />);
     if (g.every(i => placed[i].item.d === 's')) {
       out.push(<rect key={`beam2${g[0]}`} x={x1 - 0.8} y={up ? beamY + 7 : beamY - 11.5} width={x2 - x1 + 1.6} height={4.5} fill={ink(false)} />);
+    } else {
+      // a 16th beamed with eighths gets a short second beam, pointing into the group
+      g.forEach((i, k) => {
+        if (placed[i].item.d !== 's') return;
+        const x = placed[i].x + (up ? 5.2 : -5.2);
+        const len = 9;
+        const left = k === g.length - 1 ? x - len : x;
+        out.push(<rect key={`stub${i}`} x={left - 0.8} y={up ? beamY + 7 : beamY - 11.5} width={len + 1.6} height={4.5} fill={ink(false)} />);
+      });
     }
   }
 
@@ -213,6 +222,20 @@ function Voice({ placed, clef, top, ink, hairpins = [] }) {
       const ly = Math.max(bottom + 2.2 * S, Math.max(...ys) + (up || item.d === 'w' ? 2.2 : 4.5) * S);
       out.push(<text key={`lb${i}`} x={x} y={ly} className="st-label" fill={color}>{item.label}</text>);
     }
+
+    // editing: + above the note (a semitone up) and − below it (down), in rows above the
+    // note names and below the swaras
+    if (onStep && item.src !== undefined) {
+      const btn = (key, y, sign, delta) => (
+        <g key={key} className="st-step" onClick={e => { e.stopPropagation(); onStep(item.src, delta); }}>
+          <title>{delta > 0 ? 'A semitone up' : 'A semitone down'}</title>
+          <circle cx={x} cy={y} r={7.5} />
+          <text x={x} y={y} textAnchor="middle" dominantBaseline="central">{sign}</text>
+        </g>
+      );
+      out.push(btn(`up${i}`, Math.min(top - 4.2 * S, Math.min(...ys) - 4.6 * S), '+', 1));
+      out.push(btn(`dn${i}`, Math.max(bottom + 4.6 * S, Math.max(...ys) + 6.6 * S), '−', -1));
+    }
   });
   return out;
 }
@@ -239,8 +262,23 @@ function beatToX(placed, beat, end) {
   return end;
 }
 
+// The beat (from the start) of the note or rest drawn nearest to x, for clicks on the staff
+function xToBeat(placed, x) {
+  let b = 0;
+  let best = null;
+  for (const p of placed) {
+    const it = p.item;
+    if (it.bar || it.gap || it.hairpin || !(it.d || it.r)) continue;
+    if (!best || Math.abs(p.x - x) < best.dist) best = { beat: b, dist: Math.abs(p.x - x) };
+    b += beatsOf(it);
+  }
+  return best ? best.beat : 0;
+}
+
 // playhead: beats from the start for a moving line across the staff (null = none)
-export default function Staff({ clef = 'treble', keySig = 0, time = null, items = [], lower = null, hairpins, caption, scale = 1.45, playhead = null }) {
+// onBeatClick(beat): clicking the staff gives the beat of the note or rest nearest the click
+// onStep(src, ±1): draws a + and − at every note with a `src` (sheet editing)
+export default function Staff({ clef = 'treble', keySig = 0, time = null, items = [], lower = null, hairpins, caption, scale = 1.45, playhead = null, onBeatClick = null, onStep = null }) {
   const svgRef = useRef(null);
   const drawnRef = useRef(null);
   const grand = Boolean(lower);
@@ -283,7 +321,13 @@ export default function Staff({ clef = 'treble', keySig = 0, time = null, items 
 
   return (
     <figure className="staff-figure">
-      <svg ref={svgRef} className="staff" viewBox={`0 0 ${width} ${height}`} style={{ width: width * scale }} role="img" aria-label={caption ?? 'Music staff'}>
+      <svg ref={svgRef} className={'staff' + (onBeatClick ? ' clickable' : '')} viewBox={`0 0 ${width} ${height}`} style={{ width: width * scale }} role="img" aria-label={caption ?? 'Music staff'}
+        onClick={onBeatClick ? e => {
+          const pt = svgRef.current.createSVGPoint();
+          pt.x = e.clientX;
+          pt.y = e.clientY;
+          onBeatClick(xToBeat(upper, pt.matrixTransform(svgRef.current.getScreenCTM().inverse()).x));
+        } : undefined}>
         <g ref={drawnRef}>
         {head(grand ? 'treble' : clef, TOP)}
         {grand && head('bass', TOP + GRAND_GAP)}
@@ -295,7 +339,7 @@ export default function Staff({ clef = 'treble', keySig = 0, time = null, items 
               fill="none" stroke="var(--text)" strokeWidth={2.2} />
           </>
         )}
-        <Voice placed={upper} clef={grand ? 'treble' : clef} top={TOP} ink={ink} hairpins={hairpins} />
+        <Voice placed={upper} clef={grand ? 'treble' : clef} top={TOP} ink={ink} hairpins={hairpins} onStep={onStep} />
         {grand && <Voice placed={lowerPlaced} clef="bass" top={TOP + GRAND_GAP} ink={ink} />}
         </g>
         {playhead !== null && (

@@ -7,11 +7,12 @@ import { SCALE_UNITS, SCALE_LESSONS } from '../../scales/curriculum.js';
 import { EAR_UNITS, EAR_LESSONS } from '../../eartraining/curriculum.js';
 import SongsMode from '../songs/SongsMode.jsx';
 import RelaxMode from '../songs/RelaxMode.jsx';
+import RecordMode from '../record/RecordMode.jsx';
 
 const CARNATIC_MODE_KEY = 'desk-piano-carnatic-mode';
 const TAB_KEY = 'desk-piano-tab';
 // The Identify Notes tab was removed 2026-11-17 (Ear Training covers it); src/identify is kept, unused
-const TABS = ['carnatic', 'lessons', 'scales', 'ear', 'western', 'decoded', 'sheet'];
+const TABS = ['carnatic', 'lessons', 'scales', 'ear', 'western', 'decoded', 'sheet', 'record'];
 
 export default function Lessons({ piano }) {
   const [progress, setProgress] = useState(loadProgress);
@@ -61,8 +62,9 @@ export default function Lessons({ piano }) {
         <button className={tab === 'western' ? 'active' : ''} onClick={() => setTab('western')}>Western Music 🎵</button>
         <button className={tab === 'decoded' ? 'active' : ''} onClick={() => setTab('decoded')}>Decoded Songs 🎼</button>
         <button className={tab === 'sheet' ? 'active' : ''} onClick={() => setTab('sheet')}>Sheet Reading 📜</button>
+        <button className={tab === 'record' ? 'active' : ''} onClick={() => setTab('record')}>Record ⏺</button>
       </div>
-      {tab === 'carnatic' && carnaticMode === 'relax' ? <RelaxMode piano={piano} modeSwitch={modeSwitch} /> : tab === 'western' || tab === 'decoded' || tab === 'carnatic' ? <SongsMode key={tab} kind={tab} piano={piano} modeSwitch={tab === 'carnatic' ? modeSwitch : null} /> : (
+      {tab === 'record' ? <RecordMode piano={piano} /> : tab === 'carnatic' && carnaticMode === 'relax' ? <RelaxMode piano={piano} modeSwitch={modeSwitch} /> : tab === 'western' || tab === 'decoded' || tab === 'carnatic' ? <SongsMode key={tab} kind={tab} piano={piano} modeSwitch={tab === 'carnatic' ? modeSwitch : null} /> : (
       tab === 'ear'
         ? <Course key="ear" storageKey="desk-piano-open-ear-lesson" title="Ear training" units={EAR_UNITS} lessons={EAR_LESSONS} progress={progress} update={update} piano={piano} />
         : tab === 'scales'

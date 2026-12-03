@@ -8,6 +8,8 @@ import ChoiceExercise from './ChoiceExercise.jsx';
 import PlaylistExercise from './PlaylistExercise.jsx';
 import FlowExercise from './FlowExercise.jsx';
 import PlaybackExercise from './PlaybackExercise.jsx';
+import GuessExercise from './GuessExercise.jsx';
+import RootExercise from './RootExercise.jsx';
 import { playingViewDelta } from '../../lessons/playingView.js';
 import { PASS_STARS } from '../../lessons/progress.js';
 
@@ -22,6 +24,10 @@ export default function LessonPage({ lesson, bestStars, hasNext, piano, onFinish
   const [phase, setPhase] = useState('theory'); // theory | exercise | result
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState(null);
+  // Some exercises come in modes, picked before starting (Play it back); the first is the default
+  const modes = lesson.exercise.modes;
+  const [modeId, setModeId] = useState(modes?.[0].id);
+  const mode = modes?.find(m => m.id === modeId);
   const pageRef = useRef(null);
   const title = `L${lesson.num} ${lesson.title.toUpperCase()}`;
 
@@ -92,7 +98,7 @@ export default function LessonPage({ lesson, bestStars, hasNext, piano, onFinish
     return () => document.removeEventListener('keydown', onKey);
   }, [canNext]);
 
-  // Space (or a left Shift tap) = Start exercise / Stop / Try again. During an exercise, one
+  // A left Shift tap = Start exercise / Stop / Try again. During an exercise, one
   // with its own start (rhythm) can take it over through registerStartStop; otherwise
   // it stops the exercise and goes back to the lesson notes.
   const exerciseStartStop = useRef(null);
@@ -103,19 +109,23 @@ export default function LessonPage({ lesson, bestStars, hasNext, piano, onFinish
     : () => (exerciseStartStop.current ? exerciseStartStop.current() : show('theory', pageRef.current));
   useEffect(() => piano.onStartStop(() => startStop.current()), []);
 
-  const Exercise = { rhythm: RhythmExercise, ear: EarExercise, choice: ChoiceExercise, playlist: PlaylistExercise, flow: FlowExercise, playback: PlaybackExercise }[lesson.exercise.type] ?? StepExercise;
+  const Exercise = { rhythm: RhythmExercise, ear: EarExercise, choice: ChoiceExercise, playlist: PlaylistExercise, flow: FlowExercise, playback: PlaybackExercise, guess: GuessExercise, root: RootExercise }[lesson.exercise.type] ?? StepExercise;
   const backToNotes = () => show('theory', pageRef.current);
 
   const active = phase !== 'theory' && piano.slot && createPortal(
     <div className="slot-inner">
       <div className="slot-head">
-        <span className="lesson-num">Lesson {lesson.num}</span> <b>{lesson.title}</b>
+        <span className="lesson-num">Lesson {lesson.num}</span> <b>{lesson.title}{mode && ` · ${mode.label}`}</b>
+        {/* Play it back: new patterns from question 1, in the same mode (the user, 2026-11-25) */}
+        {phase === 'exercise' && lesson.exercise.type === 'playback' && (
+          <button className="link" onClick={e => { retry(); e.currentTarget.blur(); }} title="Start again from the first question, with new patterns">↻ Restart</button>
+        )}
         <button className="link" onClick={backToNotes}>Lesson notes ↓</button>
       </div>
       {phase === 'exercise' && (
         <Exercise
           key={attempt}
-          exercise={lesson.exercise}
+          exercise={mode ? { ...lesson.exercise, make: () => lesson.exercise.make(mode.id) } : lesson.exercise}
           piano={piano}
           registerStartStop={registerStartStop}
           {...(isSheet && { onStart: goToExercise })}
@@ -135,7 +145,7 @@ export default function LessonPage({ lesson, bestStars, hasNext, piano, onFinish
             </>}
           <p className="result-detail">{result.detail}</p>
           <div className="result-actions">
-            <button onClick={retry}>↻ Try again <kbd>Space</kbd></button>
+            <button onClick={retry}>↻ Try again <kbd>Shift</kbd></button>
             <button onClick={backToNotes}>Review notes</button>
             {canNext && <button className="primary" onClick={next}>Next lesson → <kbd>N</kbd></button>}
           </div>
@@ -153,8 +163,18 @@ export default function LessonPage({ lesson, bestStars, hasNext, piano, onFinish
         {bestStars > 0 && <span className="stars">{'★'.repeat(bestStars)}{'☆'.repeat(3 - bestStars)}</span>}
       </div>
       <Theory blocks={lesson.theory} />
+      {phase === 'theory' && modes && (
+        <div className="lesson-modes">
+          {modes.map(m => (
+            // let go of focus after the click
+            <button key={m.id} className={m === mode ? 'active' : ''} aria-pressed={m === mode}
+              onClick={e => { setModeId(m.id); e.currentTarget.blur(); }}>{m.label}</button>
+          ))}
+          <span>{mode.hint}</span>
+        </div>
+      )}
       {phase === 'theory'
-        ? <button className="primary big" onClick={startExercise}>Start exercise ↑ <kbd>Space</kbd></button>
+        ? <button className="primary big" onClick={startExercise}>Start exercise ↑ <kbd>Shift</kbd></button>
         : <button className="big" onClick={goToExercise}>Exercise in progress at the piano ↑</button>}
       {active}
     </div>

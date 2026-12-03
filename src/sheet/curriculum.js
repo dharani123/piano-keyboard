@@ -360,7 +360,9 @@ const unit2 = {
           'A **dot** after a note adds **half** of its value. Dotted half = 2 + 1 = **3 beats**. Dotted quarter = 1 + ½ = **1½**.',
           'A **tie** (a curve joining two notes of the **same pitch**) means play once and hold for both. Ties let a note last across a bar line.',
         ] },
-        { staff: { time: [4, 4], items: [{ n: 'G4', d: 'h', dot: true, label: '3' }, { n: 'F4', d: 'q', label: '1' }, { bar: '|' }, { n: 'G4', d: 'h', tie: true, label: '2 +' }, { n: 'G4', d: 'h', label: '2 = 4' }, { bar: '|' }] }, caption: 'Dotted half + quarter, then a tie: the G is held for all 4 beats' },
+        // the tie crosses the bar line, where no single note could (the user, 2026-11-26: two tied
+        // halves inside one bar are just a whole note)
+        { staff: { time: [4, 4], items: [{ n: 'F4', d: 'h', dot: true, label: '3' }, { n: 'G4', d: 'q', tie: true, label: '1 +' }, { bar: '|' }, { n: 'G4', d: 'h', label: '2 = 3' }, { n: 'E4', d: 'h', label: '2' }, { bar: '|' }] }, caption: 'A dotted half, then a G tied across the bar line: played once, held 1 + 2 = 3 beats' },
         'Your Namo Namo sheet is full of both: the long G♯ is a **dotted half** (3 beats), and the long E\'s were notes **tied** across bars.',
       ],
       exercise: { type: 'choice', make: dotQuestions },

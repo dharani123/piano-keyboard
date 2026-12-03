@@ -6,7 +6,6 @@
   "desk-piano-carnatic-pick": "sarali-14",
   "desk-piano-hidden-songs": [
     "starboy",
-    "oye-emotional-bgm",
     "oye-bgm",
     "povodhe-prema",
     "ram-ram",
@@ -240,22 +239,33 @@
       "et-srgm-id1": 2,
       "et-srgm-id2": 2,
       "et-srgm-id3": 2,
-      "et-srgm-id4": 3
+      "et-srgm-id4": 3,
+      "sr-rp-rest-first": 2,
+      "sr-rp-long-rests": 2,
+      "sr-rp-waltz": 3,
+      "sr-rp-first-eighths": 3,
+      "sr-rp-walking-eighths": 2,
+      "sc-a-minor-up": 2,
+      "sc-a-minor-down": 3,
+      "sc-a-minor-both": 3,
+      "sc-a-minor-home-chord": 2
     }
   },
+  "desk-piano-playback-one-by-one": 0,
   "desk-piano-listen-hold": 0.95,
   "desk-piano-choice-hold": 1,
   "desk-piano-listen-gaps": [
     0.45,
     0.3
   ],
-  "desk-piano-hide-outlines": 0,
+  "desk-piano-hide-outlines": 1,
   "desk-piano-choice-gap": 0.5,
   "desk-piano-jam-mode": "drop",
   "desk-piano-carnatic-mode": "relax",
   "desk-piano-raga": "jalarnavam",
   "desk-piano-find-progress": {
-    "moonu-just-the-two-of-us": 96
+    "moonu-just-the-two-of-us": 96,
+    "uppenantha": 30
   },
   "desk-piano-ambient": 0,
   "desk-piano-carnatic-speed": 0.75,

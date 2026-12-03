@@ -9,6 +9,7 @@ const PREFIX = 'desk-piano-';
 // Where you were in the app stays here too: it changes on every click, and the file wins
 // on load, so a reload right after a click would otherwise jump back to the old place.
 const BROWSER_ONLY = [
+  'desk-piano-recording', // the Record tab's last take: changes on every take
   'desk-piano-my-songs',
   'desk-piano-tab',
   'desk-piano-open-lesson',

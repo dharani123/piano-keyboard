@@ -14,6 +14,7 @@ import { useListenTiming } from './ListenTiming.jsx';
 // Listening questions: `play` = notes (from parseNotes) played one after the other,
 // spaced by the player's Gap slider (ListenTiming.jsx), the last one ringing for the Last note
 // slider, when the question comes up and again on B / Hear again;
+// q.staffs = { option: Staff props } (Ear Training): each option is drawn as a small staff instead.
 // `reveal` is shown once it's answered right, while the notes play again with their keys lit, then it moves on. exercise.keys = { KeyboardEvent.code: option }
 // answers from the keyboard (arrow keys, so the piano keys stay free).
 // C V N M pick the 1st to 4th option on screen (the user's choice, 2026-11-13: left hand stays
@@ -80,7 +81,7 @@ export default function ChoiceExercise({ exercise, piano, onProgress, onComplete
   const [right, setRight] = useState(false);
   const q = questions[index];
   const total = questions.length;
-  const timing = useListenTiming(q.play && !q.together ? q.play.length : 2, index);
+  const timing = useListenTiming();
 
   useEffect(() => { onProgress(`${Math.min(index + 1, total)}/${total}`); }, [index]);
 
@@ -91,10 +92,14 @@ export default function ChoiceExercise({ exercise, piano, onProgress, onComplete
     glowTimers.current = [];
     piano.setHighlight(null);
   }
+  const [playing, setPlaying] = useState(false); // for the button: ⏹ Stop while it sounds
+  const playingTimer = useRef(null);
+  const playingUntil = useRef(0); // audio time the notes finish sounding
   function listen(question = q, show = right) {
     if (!question.play) return;
     engine.cancelScheduled();
     clearGlow();
+    playingUntil.current = 0;
     // together: every note at once, held a little longer; otherwise spaced by the Gap sliders
     const at = question.together ? question.play.map(() => 0) : timing.starts(question.play.length);
     const length = i => question.together ? 1.4
@@ -104,27 +109,47 @@ export default function ChoiceExercise({ exercise, piano, onProgress, onComplete
     question.play.forEach((n, i) => {
       const len = length(i);
       engine.playNote(frequency(baseOctave + n.oct, n.semitone, 0), piano.instrumentId, start + at[i], len);
+      playingUntil.current = Math.max(playingUntil.current, start + at[i] + len);
       if (!show) return;
       const targets = question.together ? question.play.map(codeOf) : [codeOf(n)];
       glowTimers.current.push(
         setTimeout(() => piano.setHighlight({ targets, wrong: null }), (50 + at[i] * 1000)),
         setTimeout(() => piano.setHighlight(null), (50 + (at[i] + len) * 1000)),
       );
-    });
+    });    sounding();
+  }
+  function stopped() {
+    clearTimeout(playingTimer.current);
+    playingUntil.current = 0;
+    setPlaying(false);
+  }
+  // after scheduling: show Stop until the last note has finished
+  function sounding() {
+    clearTimeout(playingTimer.current);
+    setPlaying(true);
+    playingTimer.current = setTimeout(stopped, Math.max(0, playingUntil.current - engine.now()) * 1000);
+  }
+  // B / Hear again: stops the notes if they are still playing, otherwise plays them again (the user, 2026-11-26)
+  function hearAgain() {
+    if (engine.now() < playingUntil.current) {
+      engine.cancelScheduled();
+      clearGlow();
+      stopped();
+    } else listen();
   }
   useEffect(() => {
     if (!q.play) return;
     const t = setTimeout(() => listen(q, false), index === 0 ? 300 : 500);
     return () => clearTimeout(t);
   }, [index]);
-  useEffect(() => () => { engine.cancelScheduled(); clearGlow(); }, []);
+  useEffect(() => () => { engine.cancelScheduled(); clearGlow(); clearTimeout(playingTimer.current); }, []);
   useEffect(() => { if (q.play) return piano.lockTranspose(); }, []);
 
   // B = Hear again; exercise.keys answer from the keyboard
   const onKeyRef = useRef();
   onKeyRef.current = e => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea')) return;
-    if (e.code === 'KeyB' && !right) listen();
+    if (e.code === 'KeyB' && !right) hearAgain();
     const at = OPTION_KEYS.findIndex(([code]) => code === e.code);
     const option = exercise.keys?.[e.code] ?? (at !== -1 ? q.options[at] : undefined);
     if (option) { e.preventDefault(); pick(option); }
@@ -151,6 +176,7 @@ export default function ChoiceExercise({ exercise, piano, onProgress, onComplete
   function next() {
     clearGlow();
     engine.cancelScheduled();
+    stopped();
     if (index + 1 >= total) {
       onComplete({
         stars: starsForMistakes(mistakes, total),
@@ -176,7 +202,7 @@ export default function ChoiceExercise({ exercise, piano, onProgress, onComplete
             className={'choice-option' + (wrong.includes(o) ? ' wrong' : '') + (right && o === q.answer ? ' right' : '')}
             onClick={() => pick(o)}
           >
-            {q.slopes ? <Slope pitches={q.slopes[o]} starts={timing.starts(q.slopes[o].length)} labels={q.swaras?.[o]} near={q.labelsNearDots} /> : <RichText text={o} />}
+            {q.staffs ? <Staff {...q.staffs[o]} scale={1.1} /> : q.slopes ? <Slope pitches={q.slopes[o]} starts={timing.starts(q.slopes[o].length)} labels={q.swaras?.[o]} near={q.labelsNearDots} /> : <RichText text={o} />}
             {OPTION_KEYS[i] && <kbd className="choice-key">{OPTION_KEYS[i][1]}</kbd>}
           </button>
         ))}
@@ -185,7 +211,10 @@ export default function ChoiceExercise({ exercise, piano, onProgress, onComplete
         {wrong.length > 0 && q.why ? <RichText text={q.why} /> : right ? <>✔ Right!{q.reveal && <> <RichText text={q.reveal} /></>}</> : ' '}
       </div>
       <div className="exercise-actions">
-        {q.play && !right && <button onClick={() => listen()}>🔊 Hear again <kbd>B</kbd></button>}
+        {q.play && !right && <button className="hear-btn" onClick={hearAgain}>
+          {/* both labels take the same cell, so the button keeps the wider one's width */}
+          <span className="hear-label"><span className={playing ? 'off' : ''}>🔊 Hear again</span><span className={playing ? '' : 'off'}>⏹ Stop</span></span> <kbd>B</kbd>
+        </button>}
         {q.play && !q.together && timing.sliders}
         <span className="counter">{index + 1} / {total}{!exercise.noMistakes && <> · mistakes {mistakes}</>}</span>
       </div>

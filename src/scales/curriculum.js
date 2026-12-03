@@ -61,8 +61,8 @@ const CHORD_SHAPE = { '': [4, 3], m: [3, 4], '°': [3, 3] };
 const QUALITY_WORD = { '': 'major', m: 'minor', '°': 'diminished' };
 
 // Names chosen the way the keys are usually written (fewest sharps or flats)
-const MAJOR_ROOTS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
-const MINOR_ROOTS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'];
+export const MAJOR_ROOTS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+export const MINOR_ROOTS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'];
 const ID_OF = { C: 'c', 'C♯': 'cs', 'D♭': 'db', D: 'd', 'E♭': 'eb', E: 'e', F: 'f', 'F♯': 'fs', G: 'g', 'G♯': 'gs', 'A♭': 'ab', A: 'a', 'B♭': 'bb', B: 'b' };
 
 // The layout and starting pitch (semitones from middle C) where root..root+12 fits

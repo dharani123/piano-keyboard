@@ -178,7 +178,7 @@ export default function App() {
   };
 
   return (
-    <div className={`app colours-${colourMode}${colourMode === 'colour' ? ' colours-bw' : ''} size-${sizeMode}`}>
+    <div className={`app colours-${colourMode}${colourMode === 'colour' ? ' colours-bw' : ''} size-${sizeMode}${hideOutlines ? ' hide-outlines' : ''}`}>
       <div className="instrument">
         <header className="top">
           <div className="brand">

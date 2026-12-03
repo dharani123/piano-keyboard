@@ -7,7 +7,7 @@ import { loadTanpura, saveTanpura, startTanpura } from '../../songs/tanpura.js';
 import { journeyLines, playAlongPlan, appNotes, segmentAt, loadRelaxPos, saveRelaxPos } from '../../songs/relax.js';
 import { createPlay, press, advance, pitchKey } from '../../songs/player.js';
 import { markRelaxFinished, loadBest } from '../../songs/best.js';
-import NoteSheet from './NoteSheet.jsx';
+import ListenSheet from './ListenSheet.jsx';
 import { SongList, CarnaticInfo, CARNATIC_SPEEDS, speedLabel } from './CarnaticParts.jsx';
 import TanpuraControl from './TanpuraControl.jsx';
 import AmbientControl from './AmbientControl.jsx';
@@ -358,9 +358,9 @@ export default function RelaxMode({ piano, modeSwitch }) {
         {startStop}
 
         <div className="sheet-title">
-          All notes in order <span>· {songs[exerciseNow].events.length} notes · {line.totalBeats} beats per line (one {line.talam.name} talam cycle, {line.talam.parts})</span>
+          Sheet music <span>· {songs[exerciseNow].events.length} notes · {line.talam.beats >= 6 ? 2 : 4} bars per line (a bar is one {line.talam.name} talam cycle, {line.talam.parts})</span>
         </div>
-        <NoteSheet song={songs[exerciseNow]} />
+        <ListenSheet song={songs[exerciseNow]} beat={null} />
       </div>
     </div>
   );
