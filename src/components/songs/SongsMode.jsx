@@ -175,14 +175,18 @@ export default function SongsMode({ piano, kind, modeSwitch }) {
     // a key lights up the moment its falling note reaches it
     if (play.mode === 'listen') {
       return play.notes.filter(n => n.beat <= play.beat && play.beat < n.beat + n.beats)
-        .map(n => codeFor(n.semitone, n.octave - r.base, r.song.layout ?? 0)).filter(Boolean);
+        .map(n => codeFor(n.semitone, n.octave - r.base - n.up, r.song.layout ?? 0)).filter(Boolean);
     }
     const near = play.notes.filter(n => !n.hit && !n.missed && n.beat <= play.beat);
-    return near.map(n => codeFor(n.semitone, n.octave - r.base, r.song.layout ?? 0)).filter(Boolean);
+    return near.map(n => codeFor(n.semitone, n.octave - r.base - n.up, r.song.layout ?? 0)).filter(Boolean);
   }
 
   // m: start in another mode (the "Now your turn" buttons after listening)
-  function begin(m = mode) {
+  // scroll: bring the falling notes into view. The song panel's big Start (under Mode and Speed) and
+  // the Start buttons below the piano (the sheet's Start and the buttons after a song) do; Start in
+  // the voice panel, the left Shift tap and a click on the sheet leave the page where it is (the
+  // user, 2026-12-07; since 2026-12-04 only a click on the sheet stayed put)
+  function begin(m = mode, { scroll = false } = {}) {
     if (typeof m !== 'string') m = mode; // called straight from a click
     if (m !== mode) setMode(m);
     stop();
@@ -215,7 +219,7 @@ export default function SongsMode({ piano, kind, modeSwitch }) {
     setResult(null);
     setPhase('playing');
     piano.setStatus(`${song.title.slice(0, 14).toUpperCase()}`);
-    requestAnimationFrame(() => piano.fallSlot?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    if (scroll) requestAnimationFrame(() => piano.fallSlot?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
 
     const tick = () => {
       const r = run.current;
@@ -261,6 +265,13 @@ export default function SongsMode({ piano, kind, modeSwitch }) {
     r.play.beat = beat;
     r.play.done = false;
     queueListen(r);
+  }
+
+  // A click on the sheet before (or after) playing starts Listen from that note, in one click
+  // (the user, 2026-12-04: no need to press Start first and then click the sheet again)
+  function listenFrom(beat) {
+    begin('listen');
+    seekListen(beat);
   }
 
   // Listen, like a tape recorder (the user, 2026-11-26): pause / play, and a bar back or forward.
@@ -345,7 +356,7 @@ export default function SongsMode({ piano, kind, modeSwitch }) {
   const running = phase === 'playing' || phase === 'finding';
   const startStop = running
     ? <button className="big" onClick={quit}>■ Stop</button>
-    : <button className="primary big" onClick={begin}>▶ Start</button>;
+    : <button className="primary big" onClick={() => begin(mode, { scroll: true })}>▶ Start</button>;
   const startStopNow = useRef();
   startStopNow.current = running ? quit : begin;
   useEffect(() => piano.onStartStop(() => startStopNow.current()), []);
@@ -396,7 +407,7 @@ export default function SongsMode({ piano, kind, modeSwitch }) {
       <div className="sheet-title">
         Sheet music <span>· {song.events.length} {song.chords ? 'chords' : 'notes'} · {song.talam?.beats >= 6 ? 2 : 4} bars per line{song.carnatic ? ` (a bar is one ${song.talam.name} talam cycle, ${song.talam.parts})` : ''}</span>
         {/* Start here too, beside Edit, so the sheet's own controls can begin the song (the user, 2026-12-03) */}
-        <button className="sheet-edit primary" onClick={() => begin()}>▶ Start</button>
+        <button className="sheet-edit primary" onClick={() => begin(mode, { scroll: true })}>▶ Start</button>
         {editable && mode !== 'find' && (
           <button className={'sheet-edit' + (editing ? ' primary' : '')} onClick={() => { setSheetError(null); setSheetEdit(editing ? null : baseSong.id); }}>
             {editing ? '✓ Done' : '✏️ Edit'}
@@ -409,7 +420,7 @@ export default function SongsMode({ piano, kind, modeSwitch }) {
         )}
         {editing && sheetError && <span className="sheet-edit-error">{sheetError}</span>}
       </div>
-      {mode === 'find' ? <p className="song-note">Hidden in Find one by one, so the notes stay yours to find.</p> : <ListenSheet song={song} beat={null} onStep={editing ? stepNote : undefined} />}
+      {mode === 'find' ? <p className="song-note">Hidden in Find one by one, so the notes stay yours to find.</p> : <ListenSheet song={song} beat={null} onStep={editing ? stepNote : undefined} onSeek={editing ? undefined : listenFrom} />}
     </>
   );
   const bar = piano.slot && createPortal(
@@ -449,12 +460,12 @@ export default function SongsMode({ piano, kind, modeSwitch }) {
         <div className="result">
           <p className="result-msg">That's how it goes. Now your turn!</p>
           <div className="result-actions">
-            <button className="primary" onClick={() => begin('play')}>▶ Play along</button>
-            <button onClick={() => begin('listen')}>↻ Listen again</button>
+            <button className="primary" onClick={() => begin('play', { scroll: true })}>▶ Play along</button>
+            <button onClick={() => begin('listen', { scroll: true })}>↻ Listen again</button>
             <button onClick={quit}>Pick another song</button>
           </div>
           {/* the sheet stays where Listen showed it, to look over once it ends (the user, 2026-12-03) */}
-          <ListenSheet song={song} beat={null} />
+          <ListenSheet song={song} beat={null} onSeek={listenFrom} />
         </div>
       )}
       {phase === 'result' && result && (
@@ -468,13 +479,13 @@ export default function SongsMode({ piano, kind, modeSwitch }) {
             {' '}· Missed {result.missed}{result.wrong ? ` · Wrong keys ${result.wrong}` : ''}
           </p>
           <div className="result-actions">
-            <button className="primary" onClick={begin}>↻ Play again</button>
+            <button className="primary" onClick={() => begin(mode, { scroll: true })}>↻ Play again</button>
             {nextSong && !isLocked(nextSong) && (
               <button onClick={() => { quit(); pickSong(nextSong); }}>Next: {nextSong.title} →</button>
             )}
             <button onClick={quit}>Pick another song</button>
           </div>
-          <ListenSheet song={song} beat={null} />
+          <ListenSheet song={song} beat={null} onSeek={listenFrom} />
         </div>
       )}
     </div>,
@@ -560,7 +571,7 @@ export default function SongsMode({ piano, kind, modeSwitch }) {
               </button>
             ))}
             {/* a falling-notes video for YouTube, saved to videos/ (the user, 2026-11-21) */}
-            {kind === 'decoded' && <VideoMaker song={baseSong} speed={speed} piano={piano} disabled={running} onStart={quit} />}
+            {kind === 'decoded' && <VideoMaker song={baseSong} speed={speed} piano={piano} />}
           </div>
         )}
         {kind !== 'carnatic' && <p className="song-note">{MODES[mode].hint}.</p>}

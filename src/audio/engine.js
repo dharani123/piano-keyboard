@@ -1,4 +1,6 @@
 import { instrumentById } from './instruments.js';
+import { pickSample, sampleUrl } from './samples.js';
+import { SOUNDFONT_INSTRUMENTS } from './soundfonts.js';
 import { VoiceManager } from './voiceManager.js';
 import { pluckSamples, veenaSamples } from './pluck.js';
 
@@ -9,7 +11,7 @@ import { pluckSamples, veenaSamples } from './pluck.js';
 //   dreamy voices also → dream send → long convolver → master
 let ctx = null;
 let bus, master, chorusWet, reverbWet, dreamIn, compressor;
-const settings = { volume: 0.7, reverb: 0.25, chorus: 0 };
+const settings = { volume: 0.7, reverb: 0.5, chorus: 0 };
 
 const voices = new VoiceManager(startVoice, stopVoice);
 
@@ -56,6 +58,63 @@ function ensure() {
   applySettings();
 }
 
+// Every instrument by id: the synthesised and Salamander voices, and the soundfont ones
+const soundfontById = Object.fromEntries(SOUNDFONT_INSTRUMENTS.map(i => [i.id, i]));
+const instOf = id => instrumentById[id] ?? soundfontById[id] ?? instrumentById.piano;
+
+// Recorded-note voices: an instrument's files load once, in the background, when it is picked
+// (engine.prepare) or first played. They are decoded on their own little context, so this works
+// before the sound has started; a decoded note plays in any context. Until a note's file is in (or
+// when it is missing, e.g. on a machine without piano_samples/), the voice plays its own partials,
+// or the Grand Piano's when it has none (the soundfont voices).
+const sampleBuffers = new Map(); // url → AudioBuffer
+const loading = new Map(); // instrument id → promise of all its notes
+let decoder = null;
+function loadVoice(inst) {
+  if (!inst?.sampled) return Promise.resolve();
+  if (!loading.has(inst.id)) {
+    decoder ??= new OfflineAudioContext(1, 1, 44100);
+    loading.set(inst.id, Promise.all(inst.sampled.notes.map(note => {
+      const url = sampleUrl(inst.sampled, note);
+      return fetch(url)
+        .then(res => (res.ok ? res.arrayBuffer() : Promise.reject(new Error(`${res.status}`))))
+        .then(data => decoder.decodeAudioData(data))
+        .then(buffer => { sampleBuffers.set(url, buffer); })
+        .catch(() => {}); // not there: the partials stand in
+    })));
+  }
+  return loading.get(inst.id);
+}
+
+function startSampled(freq, inst, note, buffer, cents, now) {
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.detune.value = cents;
+  // a held note goes round the recording's loop (in frames at the files' rate), as the SFZ says
+  if (note.loop) {
+    source.loop = true;
+    source.loopStart = note.loop[0] / inst.sampled.rate;
+    source.loopEnd = note.loop[1] / inst.sampled.rate;
+  }
+  const out = ctx.createGain();
+  out.gain.value = inst.sampled.gain ?? 1;
+  let chain = source;
+  if (note.cutoff) { // a darker recording's tone matched to its neighbours (the SFZ's lpf_2p)
+    const lpf = ctx.createBiquadFilter();
+    lpf.type = 'lowpass';
+    lpf.frequency.value = note.cutoff;
+    chain = chain.connect(lpf);
+  }
+  chain.connect(out).connect(bus);
+  if (inst.space) {
+    const send = ctx.createGain();
+    send.gain.value = inst.space;
+    out.connect(send).connect(dreamIn);
+  }
+  source.start(now);
+  return { out, sources: [source], release: note.release ?? inst.sampled.release };
+}
+
 // Exponentially decaying stereo noise: a cheap "concert hall" impulse response
 function makeImpulse(seconds) {
   const length = Math.floor(ctx.sampleRate * seconds);
@@ -97,8 +156,15 @@ const lastGlide = new Map();
 const CHORD_GAP = 0.04; // seconds: notes closer than this are one chord, no slide
 
 function startVoice(freq, instrumentId, now = ctx.currentTime) {
-  const inst = instrumentById[instrumentId];
+  let inst = instOf(instrumentId);
   if (inst.pluck || inst.veena) return startPluck(freq, inst, now);
+  if (inst.sampled) {
+    const { note, cents } = pickSample(freq, inst.sampled.notes);
+    const buffer = sampleBuffers.get(sampleUrl(inst.sampled, note));
+    if (buffer) return startSampled(freq, inst, note, buffer, cents, now);
+    loadVoice(inst);
+    if (!inst.partials) inst = instrumentById.piano;
+  }
   const { env, filter: f } = inst;
   const totalGain = inst.partials.reduce((sum, p) => sum + p.gain, 0);
   const peak = 0.6 / totalGain;
@@ -489,6 +555,10 @@ export const engine = {
     return { stream: dest.stream, release: () => { try { compressor.disconnect(dest); } catch { /* context rebuilt */ } } };
   },
   // Play a note on its own (not tied to a key) starting at `when` for `duration` seconds
+  // Loads a sampled voice's notes ahead of playing (the Voice panel, reels); resolves when they are in
+  prepare(instrumentId) {
+    return loadVoice(instOf(instrumentId));
+  },
   playNote(freq, instrumentId, when, duration) {
     wake();
     const start = Math.max(when ?? ctx.currentTime, ctx.currentTime);
@@ -600,5 +670,9 @@ export const engine = {
   set(name, value) {
     settings[name] = value;
     applySettings();
+  },
+  // volume, reverb and chorus now, so a background reel can sound the same (src/video/reelJob.js)
+  settings() {
+    return { ...settings };
   },
 };

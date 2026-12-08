@@ -19,6 +19,7 @@ export function createPlay(song, { mode, baseOctave, secondsPerBeat }) {
     name: n.name,
     semitone: n.semitone,
     octave: baseOctave + n.oct,
+    up: n.up ?? 0, // octaves pressed up with X (see parse.js): the key is up octaves lower
     hit: false,
     holding: false,
     held: 0,

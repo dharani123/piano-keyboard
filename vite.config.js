@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import { youtubeUpload } from './server/youtube.js';
 import { removeSongEntry } from './server/removeSong.js';
 import { shiftNoteInLibrary } from './server/editNote.js';
+import { reelJobs } from './server/reelJobs.js';
 
 const PROGRESS_FILE = 'saved-progress.json';
 const VIDEO_DIR = 'videos';
@@ -64,6 +65,16 @@ function videoFiles() {
       const jobs = new Map();
       let nextId = 1;
       const header = (req, name) => { try { return req.headers[name] && decodeURIComponent(req.headers[name]); } catch { return null; } };
+      // Background reels (server/reelJobs.js): a hidden Chrome makes the reel through /__video below
+      const cancelTagged = tag => {
+        for (const [id, job] of jobs) {
+          if (job.tag !== tag) continue;
+          jobs.delete(id);
+          job.ff.kill('SIGKILL');
+          job.done.then(() => fs.rmSync(path.join(job.folder, job.file), { force: true }));
+        }
+      };
+      server.middlewares.use('/__reel', reelJobs(server, { cancelTagged }));
       server.middlewares.use('/__video', (req, res) => {
         const reply = (status, body) => {
           res.statusCode = status;
@@ -97,7 +108,7 @@ function videoFiles() {
               '-map', '0:v', '-map', '1:a', ...(duration ? ['-t', String(duration)] : []),
               '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', String(fps),
               '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', path.join(folder, file)]);
-            const job = { ff, folder, file, name, reel, audio, err: '', done: null,
+            const job = { ff, folder, file, name, reel, audio, err: '', done: null, tag: q.get('tag'),
               info: header(req, 'x-video-info'), caption: reel ? header(req, 'x-reel-caption') : null };
             job.done = new Promise(resolve => ff.on('close', code => { fs.rmSync(audio, { force: true }); resolve(code); }));
             ff.stderr.on('data', d => { job.err += d; });

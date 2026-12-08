@@ -33,7 +33,7 @@ describe('video layout', () => {
       const { notes } = createPlay(song, { mode: 'listen', baseOctave: 4, secondsPerBeat: 0.5 });
       const { lo, hi } = layoutRange(song.layout ?? 0, 4);
       const { keys } = keyboard(lo, hi);
-      for (const n of notes) expect(keys.has(midiOf(n.semitone, n.octave)), song.title).toBe(true);
+      for (const n of notes) expect(keys.has(midiOf(n.semitone, n.octave - n.up)), song.title).toBe(true); // its key
     }
   });
 

@@ -34,13 +34,16 @@ function plan({ song, speed, base, reel }) {
   const caption = reel ? reelLines(song) : [];
   const spb = 60 / (song.bpm * speed);
   const { notes: played } = createPlay(song, { mode: 'listen', baseOctave: base, secondsPerBeat: spb });
+  // `key`: the key it falls on, `up` octaves below where it sounds (pressed up with X: an "x" in the
+  // pattern), so the reel keeps the app's one-layout keyboard. No arrow where the octave changes,
+  // unlike the app: the video just plays it (the user, 2026-12-05)
   const notes = played.map(n => ({
-    midi: midiOf(n.semitone, n.octave), semitone: n.semitone,
+    midi: midiOf(n.semitone, n.octave), key: midiOf(n.semitone, n.octave - n.up), semitone: n.semitone,
     start: LEAD_SECONDS + n.beat * spb, dur: n.beats * spb,
   }));
   // the keys the app shows for this song; a reel shows only the song's own notes, so they are bigger
   const video = layoutRange(song.layout ?? 0, base);
-  const { lo, hi } = reel ? songRange(notes.map(n => n.midi)) : video;
+  const { lo, hi } = reel ? songRange(notes.map(n => n.key)) : video;
   const piano = keyboard(lo, hi, frame);
   // a reel's notes fall at REEL_PACE of the song's YouTube video speed (fewer pixels a frame,
   // smoother: the user, 2026-12-02); the first note still lands at LEAD_SECONDS
@@ -115,7 +118,8 @@ async function post(url, body, headers = {}) {
 // its Instagram caption in instagram_reel_text.txt. `canvas` is the preview <canvas>, sized here.
 // onProgress(fraction, stage) with stage 'recording' then 'drawing'.
 // Resolves with { file, info, caption }, or null if `signal` aborted it.
-export async function makeVideo({ song, canvas, speed, base, instrumentId, transpose, onProgress, signal, reel = false }) {
+// `tag` marks its /__video job, so the dev server can stop it if a background reel is cancelled.
+export async function makeVideo({ song, canvas, speed, base, instrumentId, transpose, onProgress, signal, reel = false, tag = null }) {
   const p = plan({ song, speed, base, reel });
   canvas.width = p.frame.width;
   canvas.height = p.frame.height;
@@ -129,6 +133,7 @@ export async function makeVideo({ song, canvas, speed, base, instrumentId, trans
   const frames = Math.ceil(p.total * fps);
   const query = new URLSearchParams({ name: videoSlug(song), fps, offset: rec.offset.toFixed(3), duration: (frames / fps).toFixed(3) });
   if (reel) query.set('reel', '1');
+  if (tag) query.set('tag', tag);
   const { id } = await post(`/__video/begin?${query}`, rec.audio, {
     'X-Video-Info': encodeURIComponent(videoInfoText(song)),
     ...(reel && { 'X-Reel-Caption': encodeURIComponent(reelCaption(song)) }),

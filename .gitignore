@@ -10,3 +10,6 @@ videos/
 # YouTube upload: OAuth client and sign-in token (would give anyone the channel)
 youtube-client.json
 .youtube-token.json
+
+# Instagram upload: access token (would give anyone the account)
+.instagram-token

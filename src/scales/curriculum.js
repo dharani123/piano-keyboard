@@ -123,7 +123,8 @@ const LAYOUT_NOTE = {
 
 function scaleKeys(s) {
   const labels = Object.fromEntries(s.pitches.slice(0, 7).map((p, i) => [NAMES[((p % 12) + 12) % 12], s.names[i]]));
-  return { keys: { mark: Object.keys(labels), labels }, caption: `${s.name}: ${s.names.join(' ')}` };
+  // drawn from the root up to the next root, left to right (not wrapped at C)
+  return { keys: { mark: Object.keys(labels), labels, from: NAMES[((s.pitches[0] % 12) + 12) % 12] }, caption: `${s.name}: ${s.names.join(' ')}` };
 }
 
 const UP = [0, 1, 2, 3, 4, 5, 6, 7];

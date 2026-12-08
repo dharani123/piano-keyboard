@@ -201,7 +201,7 @@
       "calm-smooth-anchor": 3,
       "calm-smooth-home-and-back": 2,
       "id-sl-twelve": 3,
-      "sc-eb-major-up": 2,
+      "sc-eb-major-up": 3,
       "sc-eb-major-down": 2,
       "sc-eb-major-both": 2,
       "sc-eb-major-home-chord": 3,
@@ -248,7 +248,8 @@
       "sc-a-minor-up": 2,
       "sc-a-minor-down": 3,
       "sc-a-minor-both": 3,
-      "sc-a-minor-home-chord": 2
+      "sc-a-minor-home-chord": 2,
+      "sc-b-major-up": 2
     }
   },
   "desk-piano-playback-one-by-one": 0,
@@ -258,14 +259,15 @@
     0.45,
     0.3
   ],
-  "desk-piano-hide-outlines": 1,
+  "desk-piano-hide-outlines": 0,
   "desk-piano-choice-gap": 0.5,
   "desk-piano-jam-mode": "drop",
   "desk-piano-carnatic-mode": "relax",
   "desk-piano-raga": "jalarnavam",
   "desk-piano-find-progress": {
     "moonu-just-the-two-of-us": 96,
-    "uppenantha": 30
+    "uppenantha": 30,
+    "7g-rainbow-colony-theme": 0
   },
   "desk-piano-ambient": 0,
   "desk-piano-carnatic-speed": 0.75,
@@ -867,6 +869,7 @@
   "desk-piano-shift": 0,
   "desk-piano-tanpura": 1,
   "desk-piano-listen-gap": 0.2,
+  "desk-piano-voice": "splendid",
   "desk-piano-relax-view": "falling",
   "desk-piano-ear": {
     "notes": {

@@ -28,6 +28,9 @@ export default function LessonPage({ lesson, bestStars, hasNext, piano, onFinish
   const modes = lesson.exercise.modes;
   const [modeId, setModeId] = useState(modes?.[0].id);
   const mode = modes?.find(m => m.id === modeId);
+  // and checkboxes (Play it back in All Twelve Keys: Scales), unticked unless they set `default`
+  const options = lesson.exercise.options;
+  const [ticked, setTicked] = useState(() => Object.fromEntries((options ?? []).map(o => [o.id, !!o.default])));
   const pageRef = useRef(null);
   const title = `L${lesson.num} ${lesson.title.toUpperCase()}`;
 
@@ -125,7 +128,7 @@ export default function LessonPage({ lesson, bestStars, hasNext, piano, onFinish
       {phase === 'exercise' && (
         <Exercise
           key={attempt}
-          exercise={mode ? { ...lesson.exercise, make: () => lesson.exercise.make(mode.id) } : lesson.exercise}
+          exercise={mode ? { ...lesson.exercise, make: () => lesson.exercise.make(mode.id, ticked) } : lesson.exercise}
           piano={piano}
           registerStartStop={registerStartStop}
           {...(isSheet && { onStart: goToExercise })}
@@ -171,6 +174,12 @@ export default function LessonPage({ lesson, bestStars, hasNext, piano, onFinish
               onClick={e => { setModeId(m.id); e.currentTarget.blur(); }}>{m.label}</button>
           ))}
           <span>{mode.hint}</span>
+          {options?.map(o => (
+            <label key={o.id} title={o.hint}>
+              <input type="checkbox" checked={!!ticked[o.id]}
+                onChange={e => { setTicked(t => ({ ...t, [o.id]: e.target.checked })); e.currentTarget.blur(); }} /> {o.label}
+            </label>
+          ))}
         </div>
       )}
       {phase === 'theory'

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { songName, videoSlug, bars, videoTitle, videoDescription, videoHashtags, videoTags, videoInfoText, reelLines, reelCaption, REEL_CAPTION_MAX } from './description.js';
+import { songName, videoSlug, bars, videoTitle, videoDescription, videoHashtags, videoTags, videoInfoText, reelLines, reelCaption, REEL_CAPTION_MAX, REEL_HASHTAGS_MAX } from './description.js';
 import { songFromLibrary, SONG_LIBRARY } from '../songs/library.js';
 
 const tereBina = songFromLibrary['tere-bina'];
@@ -43,6 +43,12 @@ describe('video title and description', () => {
     expect(videoHashtags(tereBina)).toEqual(['#TereBina', '#TereBinaPiano', '#Guru', '#ARRahman',
       '#PianoNotes', '#PianoTutorial', '#FallingNotes', '#EasyPiano']);
     expect(videoHashtags(songFromLibrary['nee-paata-madhuram'])).not.toContain('#3');
+    // a Telugu song's Tamil names, for both audiences (the user, 2026-12-03)
+    const po = songFromLibrary['po-ve-po'];
+    expect(videoHashtags(po).slice(0, 4)).toEqual(['#PoVePo', '#PoVePoPiano', '#PoNeePo', '#Moonu']);
+    expect(reelCaption(po)).toContain('Tamil: Po Nee Po (Moonu)');
+    expect(reelCaption(po)).toMatch(/#PoNeePo.*#Moonu/);
+    expect(videoTags(po)).toContain('po nee po piano notes');
   });
 
   it('makes YouTube search tags within 500 characters', () => {
@@ -83,5 +89,25 @@ describe('video title and description', () => {
     expect(lights.split('\n')[0]).toBe('Blinding Lights Piano Notes | The Weeknd 🎹');
     expect(lights).toContain('🎶 SWARAS');
     expect(lights).toContain('#BlindingLights');
+    expect(lights).toContain('#PianoForBeginners');
+    expect(reelCaption(songFromLibrary['awara-bgm'])).toContain('#BGMPiano');
+  });
+
+  it('keeps every reel caption within Instagram\'s 30 hashtags', () => {
+    for (const song of SONG_LIBRARY.filter(s => s.decoded)) {
+      expect(reelCaption(song).match(/#\w+/g).length, song.id).toBeLessThanOrEqual(REEL_HASHTAGS_MAX);
+    }
+  });
+});
+
+describe('Dream Version (a reel made with Dream Keys)', () => {
+  const dream = { ...songFromLibrary['aawaara-love-bgm'], version: 'Dream' };
+  it('names the version in the reel, its caption, the title and the description, in its own folder', () => {
+    expect(reelLines(dream)).toEqual(['Aawaara Movie Love BGM Piano Notes', 'Dream Version | Yuvan Shankar Raja']);
+    expect(reelCaption(dream).split('\n')[0]).toBe('Aawaara Movie Love BGM Piano Notes | Dream Version | Yuvan Shankar Raja 🎹');
+    expect(videoTitle(dream)).toBe('Aawaara Movie Love BGM Piano Notes | Dream Version | Yuvan Shankar Raja | Aawaara');
+    expect(videoDescription(dream).split('\n')[0]).toMatch(/^Aawaara Movie Love BGM \| Dream Version from Aawaara/);
+    expect(videoSlug(dream)).toBe('aawaara-movie-love-bgm-dream-version');
+    expect(videoSlug(songFromLibrary['aawaara-love-bgm'])).toBe('aawaara-movie-love-bgm');
   });
 });

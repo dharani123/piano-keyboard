@@ -69,7 +69,7 @@ describe('song library', () => {
       const keys = playable(s.layout ?? 0);
       for (const e of s.events) {
         for (const n of e.notes) {
-          expect(keys.has(n.oct * 12 + n.semitone), `${s.title}: ${n.name}${n.oct}`).toBe(true);
+          expect(keys.has((n.oct - n.up) * 12 + n.semitone), `${s.title}: ${n.name}${n.oct}`).toBe(true);
         }
       }
     }

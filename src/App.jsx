@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { engine } from './audio/engine.js';
 import { frequency } from './audio/pitch.js';
-import { INSTRUMENTS } from './audio/instruments.js';
+import { voiceById, DEFAULT_VOICE } from './audio/voices.js';
 import { keyForCode, MIN_OCTAVE, MAX_OCTAVE, MAX_TRANSPOSE, MIN_SHIFT, MAX_SHIFT } from './data/keymap.js';
 import { dChordThird } from './data/dChord.js';
 import { useKeyboard } from './hooks/useKeyboard.js';
@@ -27,12 +27,19 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const TRANSPOSE_ENABLED = false;
 
 export default function App() {
-  const [voiceIndex, setVoiceIndex] = useState(0);
+  // the sampled instrument being played (audio/voices.js), kept between visits
+  const [voiceId, setVoiceId] = useState(() => {
+    try { const id = localStorage.getItem('desk-piano-voice'); return voiceById[id] ? id : DEFAULT_VOICE; } catch { return DEFAULT_VOICE; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('desk-piano-voice', voiceId); } catch { /* private mode */ }
+    engine.prepare(voiceId); // its notes load in the background
+  }, [voiceId]);
   const [octave, setOctave] = useState(4);
   const [storedTranspose, setTranspose] = useState(0);
   const [transposeLocks, setTransposeLocks] = useState(0);
   const transpose = TRANSPOSE_ENABLED ? effectiveTranspose(storedTranspose, transposeLocks) : 0;
-  const [effects, setEffects] = useState({ volume: 0.7, reverb: 0.25, chorus: 0 });
+  const [effects, setEffects] = useState({ volume: 0.7, reverb: 0.5, chorus: 0 }); // reverb 50% (the user, 2026-12-07; was 25%)
   const [pedalLatched, setPedalLatched] = useState(false);
   const [pressed, setPressed] = useState(() => new Set());
   const [lastNote, setLastNote] = useState(null);
@@ -97,14 +104,14 @@ export default function App() {
     const earlier = [...heldRef.current.values()];
     heldRef.current.set(code, { semitone: k.semitone, octave: oct, pressedAt });
     setPressed(new Set(heldRef.current.keys()));
-    engine.noteOn(code, frequency(oct, k.semitone, transpose), INSTRUMENTS[voiceIndex].id);
+    engine.noteOn(code, frequency(oct, k.semitone, transpose), voiceId);
     setLastNote(k.note + oct);
     stopChordFill(); // a third key got through after all, so the real note takes over
     const third = earlier.length === 1 && pressedAt - earlier[0].pressedAt <= CHORD_WINDOW_MS
       ? dChordThird(earlier[0], { semitone: k.semitone, octave: oct })
       : null;
     if (third) {
-      engine.noteOn(CHORD_FILL_ID, frequency(third.octave, third.semitone, transpose), INSTRUMENTS[voiceIndex].id);
+      engine.noteOn(CHORD_FILL_ID, frequency(third.octave, third.semitone, transpose), voiceId);
       chordFillOn.current = true;
     }
     const event = { semitone: k.semitone, octave: oct, code, time: engine.now(), held: [...heldRef.current.values()], chordFilled: !!third };
@@ -155,14 +162,14 @@ export default function App() {
     releaseAll,
     octave: shiftOctave,
     transpose: shiftTranspose,
-    voice: setVoiceIndex,
+    voice: () => {}, // Shift+1 to = picked one of twelve voice buttons; there are none now
     startStop: () => startStopRef.current?.(),
   });
 
   const piano = {
     octave,
     transpose,
-    instrumentId: INSTRUMENTS[voiceIndex].id,
+    instrumentId: voiceId,
     subscribe,
     lockTranspose,
     setHighlight,
@@ -173,6 +180,8 @@ export default function App() {
     onStartStop,
     setLayout: setSongLayout,
     layout,
+    // sets the octave (Ear Training's All Twelve Keys moves it per question; the user, 2026-12-08)
+    setOctave: o => setOctave(clamp(o, MIN_OCTAVE, MAX_OCTAVE)),
     // keys held right now, as { semitone, octave }
     getHeld: () => [...heldRef.current.values()],
   };
@@ -186,7 +195,7 @@ export default function App() {
             <span className="brand-model">EP-7</span>
           </div>
           <Display
-            voiceIndex={voiceIndex}
+            voiceName={voiceById[voiceId].name}
             lastNote={lastNote}
             octave={octave}
             transpose={transpose}
@@ -196,7 +205,7 @@ export default function App() {
         </header>
 
         <div className="panels">
-          <VoicePanel voiceIndex={voiceIndex} onSelect={setVoiceIndex} playSlotRef={setPlaySlot} />
+          <VoicePanel voiceId={voiceId} onSelect={setVoiceId} playSlotRef={setPlaySlot} />
           <Controls
             effects={effects}
             onEffect={(name, value) => setEffects(e => ({ ...e, [name]: value }))}

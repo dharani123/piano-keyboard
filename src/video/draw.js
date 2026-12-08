@@ -1,6 +1,7 @@
 // Draws one frame of the falling-notes video on a 1920x1080 canvas (or the 1080x1920 reel, `frame`): notes in black
 // and white with their note names, falling onto a piano drawn like the app's Big one, no title.
-// notes: [{ midi, start, dur }] in seconds; piano: layout.js keyboard();
+// notes: [{ midi, key, start, dur }] in seconds (key: the key it falls on, if not its midi);
+// piano: layout.js keyboard();
 // clock: seconds into the video.
 import { VIDEO, FALL_SECONDS, BLACK_KEY, KEY_GAP, noteLetter } from './layout.js';
 import { SWARA_BY_SEMITONE } from '../songs/carnatic.js';
@@ -71,13 +72,14 @@ export function drawFrame(g, { notes, piano, clock, frame = VIDEO, caption = [],
   g.rect(0, FALL_TOP, W, KEYS_TOP - FALL_TOP);
   g.clip();
   for (const n of notes) {
-    const k = keys.get(n.midi);
+    const key = n.key ?? n.midi;
+    const k = keys.get(key);
     if (!k) continue;
     const bottom = KEYS_TOP - (n.start - clock) * PX_PER_SECOND;
     const top = bottom - Math.max(n.dur * PX_PER_SECOND - 4, 10);
     if (top > KEYS_TOP || bottom < FALL_TOP) continue;
     const on = clock >= n.start && clock < n.start + n.dur;
-    if (on) sounding.add(n.midi);
+    if (on) sounding.add(key);
     const style = k.black ? NOTE.black : NOTE.white;
     g.shadowColor = 'rgba(255,255,255,0.7)';
     g.shadowBlur = on ? 22 : 0;

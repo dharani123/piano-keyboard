@@ -1,13 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { isRoot, droneSa } from './root.js';
-import { EAR_UNITS, EAR_LESSONS } from './curriculum.js';
+import { EAR_UNITS, ROOT_UNIT } from './curriculum.js';
 
 describe('identify root', () => {
-  const lessons = EAR_LESSONS.filter(l => l.exercise.type === 'root');
+  const lessons = ROOT_UNIT.lessons;
 
-  it('has five lessons in its own unit, one opening each day of the week of 2026-11-30', () => {
-    expect(EAR_UNITS.at(-1).title).toBe('Identify Root');
-    expect(EAR_UNITS.at(-1).lessons).toHaveLength(5);
+  it('has five lessons in its own unit, one opening each day of the week of 2026-11-30, not in the tab since 2026-12-08', () => {
+    expect(EAR_UNITS.some(u => u.title === 'Identify Root')).toBe(false);
+    expect(ROOT_UNIT.title).toBe('Identify Root');
+    expect(lessons).toHaveLength(5);
     expect(lessons.map(l => l.opensOn)).toEqual(['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04']);
   });
 

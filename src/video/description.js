@@ -3,19 +3,28 @@
 // Title (the user, 2026-11-22): "<Song> Piano Notes | <music director or artist> | <film>".
 // The description lists the decoded notes and swaras bar by bar (Sa = C, like the
 // key labels in the video). Credits come from the song's `credits` in library.js:
-//   { music, artist, film, album, year, lyrics, song }  (all optional)
+//   { music, artist, film, album, year, lyrics, song, tamil }  (all optional)
+// `tamil` = { song, film }: the Tamil names of a Telugu song (or the other way round), so its
+// hashtags, search tags and credit line reach both audiences (the user, 2026-12-03).
 import { parseSong } from '../songs/parse.js';
 import { SWARA_BY_SEMITONE } from '../songs/carnatic.js';
 
 const sharp = name => name.replace('#', '♯');
 const mark = oct => (oct > 0 ? "'".repeat(oct) : ','.repeat(-oct));
 
+// A reel made with a voice that has its own version (the user, 2026-12-05: Dream Keys makes a
+// "Dream Version"). VideoMaker sets the song's `version` from the voice; the version then shows
+// after "<Song> Piano Notes" in the reel, its caption and the YouTube title and description, and
+// the video gets its own folder (<slug>-dream-version), so it doesn't replace the plain one.
+export const VOICE_VERSIONS = { dreamkeys: 'Dream' };
+const versionOf = song => song.version && `${song.version} Version`;
+
 // The song's name without "(piano melody)" and similar
 export const songName = song => song.title.replace(/\s*\((piano melody|opening)\)\s*$/i, '');
 
 // "tere-bina": the folder and file name for the song's video
 export function videoSlug(song) {
-  return songName(song).normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^\w\s-]/g, ' ')
+  return [songName(song), versionOf(song)].filter(Boolean).join(' ').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^\w\s-]/g, ' ')
     .trim().toLowerCase().replace(/[\s_-]+/g, '-') || 'song';
 }
 
@@ -32,15 +41,21 @@ export function bars(song) {
 
 export function videoTitle(song) {
   const c = song.credits ?? {};
-  return [`${songName(song)} Piano Notes`, c.music ?? c.artist, c.film].filter(Boolean).join(' | ');
+  return [`${songName(song)} Piano Notes`, versionOf(song), c.music ?? c.artist, c.film].filter(Boolean).join(' | ');
 }
 
 // The two lines under the piano in a reel (the user, 2026-12-02): "<Song> Piano Notes", then
-// the music director or artist (left out when the song has no credits)
+// the music director or artist (left out when the song has no credits), after its version if any:
+// "Dream Version | Yuvan Shankar Raja"
 export function reelLines(song) {
   const c = song.credits ?? {};
-  return [`${songName(song)} Piano Notes`, c.music ?? c.artist].filter(Boolean);
+  const second = [versionOf(song), c.music ?? c.artist].filter(Boolean).join(' | ');
+  return [`${songName(song)} Piano Notes`, second].filter(Boolean);
 }
+
+// "Tamil: Po Nee Po (Moonu)", for the credit line
+const tamilCredit = c => c.tamil && `Tamil: ${[c.tamil.song, c.tamil.film && `(${c.tamil.film})`].filter(Boolean).join(' ')}`;
+const tamilHashtags = c => [c.tamil?.song && hashtag(c.tamil.song), c.tamil?.film && hashtag(c.tamil.film)].filter(Boolean);
 
 export function videoDescription(song) {
   const c = song.credits ?? {};
@@ -53,7 +68,7 @@ export function videoDescription(song) {
   const octaves = [up && "' = the octave above", down && ', = the octave below'].filter(Boolean).join(', ');
 
   const lines = [
-    `${name}${by}, right-hand melody on piano with falling notes.`,
+    `${[name, versionOf(song)].filter(Boolean).join(' | ')}${by}, right-hand melody on piano with falling notes.`,
     'Each key shows its note name and swara (Sa = C), so you can play along.',
     '',
     [song.scale && `Key: ${song.scale}`, song.bpm && `Tempo: ${song.bpm} BPM`].filter(Boolean).join(' · '),
@@ -74,6 +89,7 @@ export function videoDescription(song) {
     c.album && `Album: ${c.album}${c.year && !c.film ? ` (${c.year})` : ''}`,
     c.music && `Music: ${c.music}`,
     c.lyrics && `Lyrics: ${c.lyrics}`,
+    tamilCredit(c),
   ].filter(Boolean);
   if (song.credits) lines.push(credits.join(' · '));
   lines.push('This is a piano melody cover. All rights to the original song belong to its owners.', '');
@@ -89,7 +105,7 @@ const hashtag = s => '#' + s.normalize('NFKD').replace(/[^\w\s]/g, '').replace(/
 export function videoHashtags(song) {
   const c = song.credits ?? {};
   const name = c.song ?? songName(song);
-  const tags = [hashtag(name), hashtag(name + ' Piano'), c.film && hashtag(c.film), maker(c) && hashtag(maker(c)),
+  const tags = [hashtag(name), hashtag(name + ' Piano'), c.film && hashtag(c.film), ...tamilHashtags(c), maker(c) && hashtag(maker(c)),
     '#PianoNotes', '#PianoTutorial', '#FallingNotes', '#EasyPiano'];
   return [...new Set(tags.filter(t => t && /[A-Za-z]/.test(t)))];
 }
@@ -104,7 +120,10 @@ export function videoTags(song) {
   const all = [
     `${name} piano notes`, `${name} piano`, `${name} piano tutorial`, `${name} notes`, `${name} swaras`,
     `${name} keyboard notes`, `${name} easy piano`,
-    film && `${film} songs piano`, film && `${name} ${film}`, by && `${by} piano`, by && `${name} ${by}`,
+    film && `${film} songs piano`, film && `${name} ${film}`,
+    c.tamil?.song && `${plain(c.tamil.song)} piano notes`, c.tamil?.song && `${plain(c.tamil.song)} piano`,
+    c.tamil?.film && `${plain(c.tamil.film)} songs piano`,
+    by && `${by} piano`, by && `${name} ${by}`,
     'piano notes', 'falling notes', 'easy piano tutorial', 'piano swaras',
   ].filter(Boolean);
   const out = [];
@@ -116,6 +135,15 @@ export function videoTags(song) {
 // videos/<slug>/instagram_reel_text.txt to paste as is. Instagram allows 2,200 characters: a long
 // song drops its swaras block, then its last bars, to fit. No YouTube line (the user, 2026-12-02).
 export const REEL_CAPTION_MAX = 2200;
+// The reel's hashtags after the song's own (the user, 2026-12-08): for the page's aim, helping
+// people learning piano find the notes of any song. Learners first, then notes, then the format.
+// Instagram counts at most 30 hashtags; REEL_HASHTAGS_MAX keeps every caption under that.
+export const REEL_HASHTAGS = [
+  '#PianoNotes', '#LearnPiano', '#PianoTutorial', '#PianoForBeginners', '#BeginnerPiano', '#EasyPiano',
+  '#HowToPlayPiano', '#PianoLessons', '#PianoPractice', '#SongNotes', '#KeyboardNotes', '#PianoSheetMusic',
+  '#Swaras', '#SaReGaMa', '#FallingNotes', '#PianoCover', '#PianoReels',
+];
+export const REEL_HASHTAGS_MAX = 30;
 export function reelCaption(song) {
   const c = song.credits ?? {};
   const b = bars(song);
@@ -127,9 +155,10 @@ export function reelCaption(song) {
     c.film && `Film: ${c.film}${c.year ? ` (${c.year})` : ''}`,
     c.album && `Album: ${c.album}${c.year && !c.film ? ` (${c.year})` : ''}`,
     c.music && `Music: ${c.music}`,
+    tamilCredit(c),
   ].filter(Boolean).join(' · ');
-  const tags = [...new Set([...videoHashtags(song).slice(0, 4),
-    '#PianoNotes', '#PianoReels', '#PianoCover', '#EasyPiano', '#Swaras', '#LearnPiano', '#FallingNotes'])];
+  const tags = [...new Set([...videoHashtags(song).slice(0, 4 + tamilHashtags(c).length),
+    ...(/\bBGM\b/.test(song.title) ? ['#BGMPiano'] : []), ...REEL_HASHTAGS])].slice(0, REEL_HASHTAGS_MAX);
   const block = (title, key, upTo) => [title, ...b.slice(0, upTo).map((bar, i) => `${i + 1}. ${bar.map(e => e[key]).join(' ')}`),
     ...(upTo < b.length ? ['…'] : [])];
   const build = (swaras, upTo) => [

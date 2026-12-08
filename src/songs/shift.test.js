@@ -3,7 +3,7 @@ import { shiftSong, shiftedScale, nextShift, shiftToWhite } from './shift.js';
 import { SONG_LIBRARY, songFromLibrary } from './library.js';
 import { playable } from '../data/keymap.js';
 
-const pitches = s => s.events.flatMap(e => e.notes.map(n => n.semitone + 12 * n.oct));
+const pitches = s => s.events.flatMap(e => e.notes.map(n => n.semitone + 12 * (n.oct - n.up))); // on the keys
 
 describe('shiftedScale', () => {
   it('moves the scale name, spelled as the Scales tab spells it', () => {

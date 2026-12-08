@@ -17,7 +17,7 @@ const moveNote = d => n => {
 // first layout (in SHIFTS order) that holds every note; null when nothing fits. k = 0: the song.
 export function shiftSong(song, k) {
   if (!k) return song;
-  const pitches = song.events.flatMap(e => e.notes.map(n => n.semitone + 12 * n.oct));
+  const pitches = song.events.flatMap(e => e.notes.map(n => n.semitone + 12 * (n.oct - (n.up ?? 0)))); // on the keys
   for (const d of [k, k - 12].sort((a, b) => Math.abs(a) - Math.abs(b))) {
     const layout = SHIFTS.find(s => { const keys = playable(s); return pitches.every(p => keys.has(p + d)); });
     if (layout === undefined) continue;

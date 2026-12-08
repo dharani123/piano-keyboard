@@ -13,7 +13,7 @@ export default function NoteSheet({ song }) {
   const perLine = song.talam?.beats ?? 8;
   const columns = { gridTemplateColumns: `22px repeat(${perLine * UNITS}, minmax(0, 1fr))` };
   const marks = song.talam?.marks ?? [];
-  const keyFor = n => keyAt(n.semitone, n.oct, song.layout ?? 0)?.key ?? '';
+  const keyFor = n => keyAt(n.semitone, n.oct - (n.up ?? 0), song.layout ?? 0)?.key ?? '';
   const lines = [];
   for (const e of song.events) {
     const i = Math.floor(e.beat / perLine + 1e-9);

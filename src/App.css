@@ -112,14 +112,16 @@ button.primary { background: var(--accent); color: var(--accent-ink); border-col
 }
 .panel-title { font-size: 12px; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); margin-bottom: 10px; }
 
-.voices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .voice-btn { display: flex; align-items: center; gap: 8px; text-align: left; font-size: 13px; }
-.voice-num { color: var(--muted); font-family: ui-monospace, monospace; }
-/* spare Start/Stop for the open song, on its own row under the voices; styled like a voice */
+/* the voice: two dropdowns, a sound set and an instrument (VoicePanel.jsx) */
 .voice-panel { display: flex; flex-direction: column; }
-.voice-panel .voices { flex: 1; }
-.play-slot { display: contents; }
-.play-slot .voice-btn { grid-column: 1 / -1; justify-content: center; }
+.voice-pickers { display: flex; flex-direction: column; gap: 8px; }
+.voice-pick { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.voice-pick select { width: 100%; min-width: 0; font-size: 13px; padding: 5px 8px; color: var(--text); }
+/* spare Start/Stop for the open song, under the dropdowns */
+.play-slot { display: flex; flex-direction: column; margin-top: auto; padding-top: 10px; }
+.play-slot:empty { padding-top: 0; }
+.play-slot .voice-btn { justify-content: center; }
 .led { width: 8px; height: 8px; border-radius: 50%; background: #3a2a10; flex-shrink: 0; }
 .voice-btn.active { border-color: var(--accent); }
 .voice-btn.active .led { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
@@ -424,6 +426,10 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   font-weight: 700;
   box-sizing: border-box;
 }
+.fall-octave { /* press X (or Z) before this note: the song moves an octave */
+  position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 4px;
+  padding: 1px 6px; border-radius: 4px; background: #e8e6e1; color: #111; font-size: 12px; font-weight: 700; white-space: nowrap;
+}
 .fall-note.sharp { background: #24262c; } /* not .black: that is the piano key style */
 .fall-note.hit { background: #3a3d45; border-color: #9a9ea8; color: #c4c7ce; }
 .fall-note.holding { box-shadow: 0 0 8px rgba(154, 158, 168, .45); }
@@ -676,17 +682,10 @@ button.link.inline { display: inline; padding: 0; font-size: 13px; text-decorati
 .record h2 { margin: 0 0 6px; }
 .record h3 { margin: 18px 0 6px; font-size: 15px; }
 .record input[type=number] { width: 64px; }
-.record-check { margin-left: 14px; font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
-.record-btn.on { background: #c0392b; border-color: #c0392b; color: #fff; }
-.record-staff { display: flex; flex-direction: column; gap: 4px; overflow-x: auto; }
-.record-bars { border-collapse: collapse; font-size: 14px; }
-.record-bars td { padding: 2px 12px 2px 0; }
-.record-bars td:first-child { color: var(--muted); }
-.record-pattern { width: 100%; max-width: 720px; font-family: monospace; font-size: 13px; }
 
 /* Listen: the song's sheet music under the piano, with a moving line */
-.listen-sheet { flex-basis: 100%; display: flex; flex-direction: column; gap: 2px; overflow-x: auto; margin-top: 6px; }
-.listen-sheet .staff-figure { margin: 0; }
+.listen-sheet { flex-basis: 100%; display: flex; flex-direction: column; gap: 2px; overflow-x: auto; overflow-y: auto; max-height: 480px; margin-top: 6px; position: relative; }
+.listen-sheet .staff-figure { margin: 0; flex-shrink: 0; }
 .staff.clickable { cursor: pointer; }
 .tape { display: inline-flex; gap: 6px; }
 .tape button { min-width: 40px; }
@@ -703,3 +702,14 @@ button.link.inline { display: inline; padding: 0; font-size: 13px; text-decorati
 .st-step:hover text { fill: #fff; }
 .sheet-title .sheet-edit { margin-left: 10px; font-size: 12px; padding: 2px 10px; text-transform: none; letter-spacing: 0; }
 .sheet-title .sheet-edit-error { margin-left: 10px; color: #e57373; }
+
+/* Background reels, like Chrome's downloads, top right (ReelDownloads.jsx) */
+.reel-downloads { position: fixed; right: 16px; top: 16px; z-index: 50; width: 340px; max-height: 50vh; overflow-y: auto; background: var(--panel); border: 1px solid var(--muted); border-radius: 10px; padding: 10px 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, .45); font-size: 13px; }
+.reel-downloads-head { font-weight: 600; margin-bottom: 6px; }
+.reel-job { padding: 6px 0; border-top: 1px solid #2a2c33; }
+.reel-job:first-of-type { border-top: 0; }
+.reel-job-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+.reel-job-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reel-job-title button { padding: 2px 8px; font-size: 12px; }
+.reel-job-status { color: var(--muted); margin-top: 4px; word-break: break-all; }
+.reel-job.error .reel-job-status { color: #e74c3c; }
