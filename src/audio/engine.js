@@ -11,7 +11,7 @@ import { pluckSamples, veenaSamples } from './pluck.js';
 //   dreamy voices also → dream send → long convolver → master
 let ctx = null;
 let bus, master, chorusWet, reverbWet, dreamIn, compressor;
-const settings = { volume: 0.7, reverb: 0.5, chorus: 0 };
+const settings = { volume: 0.7, reverb: 0.25, chorus: 0 };
 
 const voices = new VoiceManager(startVoice, stopVoice);
 

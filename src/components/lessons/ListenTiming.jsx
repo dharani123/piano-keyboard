@@ -10,9 +10,6 @@ import { useState } from 'react';
 // Random values follow a bell curve (Gaussian) around the default, `spread` = its standard
 // deviation, so most land near it (since 2026-11-13; before, any value in the range was as likely).
 const GAP = { min: 0.2, max: 1.2, initial: 0.5, spread: 0.15 };
-// Play it back's Fast mode (the user, 2026-12-03): the same slider, but random gaps only from
-// `low` to `high` (0.3, 0.35 or 0.4 s), and Reset goes to 0.35 s
-const FAST_GAP = { ...GAP, initial: 0.35, spread: 0.05, low: 0.3, high: 0.4 };
 const HOLD = { min: 0.1, max: 3, initial: 1, spread: 0.3 };
 const STEP = 0.05;
 
@@ -46,12 +43,11 @@ function Slider({ label, title, range, value, onChange }) {
 // The Gap slider spaces the notes evenly. With `rhythm` (each note's start in beats, Play it back)
 // it is the length of a beat instead, and a Rhythm checkbox, on at first, can turn that off.
 // (Vary gaps, a random length for each gap, was removed on 2026-11-25: most music has a rhythm.)
-// With `fast` (Play it back's Fast mode), random gaps are 0.3 to 0.4 s (FAST_GAP); Rhythm starts on, as elsewhere (the user, 2026-12-03).
+// (Play it back's Fast mode, random gaps of 0.3 to 0.4 s, was removed on 2026-12-08, the user.)
 // Returns { gap(i), starts(n), hold, sliders, rhythmOn, shuffle() }: gap(i) = seconds after note i (0-based),
 // starts(n) = each note's start offset in seconds, sliders = the controls to render.
-export function useListenTiming(rhythm = null, fast = false) {
-  const GAP_DRAW = fast ? FAST_GAP : GAP;
-  const [initial] = useState(() => randomStart(GAP_DRAW));
+export function useListenTiming(rhythm = null) {
+  const [initial] = useState(() => randomStart());
   const [gapValue, setGap] = useState(initial.gap);
   const [hold, setHold] = useState(initial.hold);
   const [rhythmOn, setRhythmOn] = useState(true);
@@ -60,12 +56,12 @@ export function useListenTiming(rhythm = null, fast = false) {
   const starts = n => Array.from({ length: n }, (_, i) => (beats ? beats[i] : i) * gapValue);
 
   const randomise = e => {
-    setGap(random(GAP_DRAW));
+    setGap(random(GAP));
     setHold(random(HOLD));
     e.currentTarget.blur();
   };
   const reset = e => {
-    setGap(GAP_DRAW.initial);
+    setGap(GAP.initial);
     setHold(HOLD.initial);
     e.currentTarget.blur();
   };
@@ -80,10 +76,10 @@ export function useListenTiming(rhythm = null, fast = false) {
       )}
       <Slider label="Last note" title="How long the last note rings" range={HOLD} value={hold} onChange={setHold} />
       <button type="button" className="listen-random" onClick={randomise} title="Give both sliders a random value">Random</button>
-      <button type="button" className="listen-reset" onClick={reset} title={`${beats ? 'Beat' : 'Gap'} back to ${GAP_DRAW.initial} s, last note to ${HOLD.initial} s`}>Reset</button>
+      <button type="button" className="listen-reset" onClick={reset} title={`${beats ? 'Beat' : 'Gap'} back to ${GAP.initial} s, last note to ${HOLD.initial} s`}>Reset</button>
     </span>
   );
   // new random values (Play it back draws them for every question, the user 2026-11-26)
-  const shuffle = () => { setGap(random(GAP_DRAW)); setHold(random(HOLD)); };
+  const shuffle = () => { setGap(random(GAP)); setHold(random(HOLD)); };
   return { gap, starts, hold, sliders, rhythmOn: !!beats, shuffle };
 }

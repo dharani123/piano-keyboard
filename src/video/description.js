@@ -1,6 +1,7 @@
 // YouTube title and description for a song's falling-notes video, written next to
 // the MP4 by "Make video" as <slug>.txt (TITLE, then DESCRIPTION).
-// Title (the user, 2026-11-22): "<Song> Piano Notes | <music director or artist> | <film>".
+// Title (the user, 2026-11-22): "<Song> Piano Notes | <music director or artist> | <film>"; for a
+// film's song the film comes first (the user, 2026-12-08): "<Song> Piano Notes | <film> | <music director>".
 // The description lists the decoded notes and swaras bar by bar (Sa = C, like the
 // key labels in the video). Credits come from the song's `credits` in library.js:
 //   { music, artist, film, album, year, lyrics, song, tamil }  (all optional)
@@ -41,15 +42,16 @@ export function bars(song) {
 
 export function videoTitle(song) {
   const c = song.credits ?? {};
-  return [`${songName(song)} Piano Notes`, versionOf(song), c.music ?? c.artist, c.film].filter(Boolean).join(' | ');
+  return [`${songName(song)} Piano Notes`, versionOf(song), c.film, c.music ?? c.artist].filter(Boolean).join(' | ');
 }
 
 // The two lines under the piano in a reel (the user, 2026-12-02): "<Song> Piano Notes", then
-// the music director or artist (left out when the song has no credits), after its version if any:
-// "Dream Version | Yuvan Shankar Raja"
+// the music director or artist (left out when the song has no credits), after its version if any,
+// and for a film's song the film before it (the user, 2026-12-08): "Dream Version | Aawaara | Yuvan Shankar Raja".
+// The reel caption's first line is these two joined.
 export function reelLines(song) {
   const c = song.credits ?? {};
-  const second = [versionOf(song), c.music ?? c.artist].filter(Boolean).join(' | ');
+  const second = [versionOf(song), c.film, c.music ?? c.artist].filter(Boolean).join(' | ');
   return [`${songName(song)} Piano Notes`, second].filter(Boolean);
 }
 
@@ -101,11 +103,12 @@ const maker = c => (c.music ?? c.artist)?.split(' ft.')[0];
 const hashtag = s => '#' + s.normalize('NFKD').replace(/[^\w\s]/g, '').replace(/\s+(\w)/g, (_, ch) => ch.toUpperCase()).replace(/\s/g, '');
 
 // Hashtags for the end of the description. YouTube shows the first three above the
-// title, so the song comes first. A tag with no letter (the film "3") is left out.
+// title, so the song comes first. A film with no letter in its name ("3") becomes #3Movie
+// (the user, 2026-12-08: every film's song tags its film and music director); any other tag with no letter is left out.
 export function videoHashtags(song) {
   const c = song.credits ?? {};
   const name = c.song ?? songName(song);
-  const tags = [hashtag(name), hashtag(name + ' Piano'), c.film && hashtag(c.film), ...tamilHashtags(c), maker(c) && hashtag(maker(c)),
+  const tags = [hashtag(name), hashtag(name + ' Piano'), c.film && hashtag(/[A-Za-z]/.test(c.film) ? c.film : `${c.film} Movie`), ...tamilHashtags(c), maker(c) && hashtag(maker(c)),
     '#PianoNotes', '#PianoTutorial', '#FallingNotes', '#EasyPiano'];
   return [...new Set(tags.filter(t => t && /[A-Za-z]/.test(t)))];
 }

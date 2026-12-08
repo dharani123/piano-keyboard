@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { engine } from '../../audio/engine.js';
-import { LAYOUTS } from '../../data/keymap.js';
 import { frequency } from '../../audio/pitch.js';
 import { pushPress, matchesPattern } from '../../eartraining/playback.js';
 import RichText from './RichText.jsx';
@@ -28,9 +27,7 @@ export default function PlaybackExercise({ exercise, piano, onProgress, onComple
   const q = questions[index];
   const total = questions.length;
   const right = matchesPattern(played, q.play);
-  // the octave this question sounds and is played in: All Twelve Keys moves it up one for roots below C
-  const qOctave = baseOctave + (q.octave ?? 0);
-  const timing = useListenTiming(q.rhythm, q.fast); // random Beat and Last note, new for every question (Fast: gap 0.3 to 0.4 s)
+  const timing = useListenTiming(q.rhythm); // random Beat and Last note, new for every question
 
   useEffect(() => { onProgress(`${index + 1}/${total}`); }, [index]);
 
@@ -44,7 +41,7 @@ export default function PlaybackExercise({ exercise, piano, onProgress, onComple
     const start = engine.now() + 0.05;
     q.play.forEach((n, i) => {
       const len = i === q.play.length - 1 ? timing.hold : Math.min(timing.rhythmOn ? 2 : 0.8, timing.gap(i) * 0.9);
-      engine.playNote(frequency(qOctave + n.oct, n.semitone, 0), piano.instrumentId, start + at[i], len);
+      engine.playNote(frequency(baseOctave + n.oct, n.semitone, 0), piano.instrumentId, start + at[i], len);
       playingUntil.current = Math.max(playingUntil.current, start + at[i] + len);
     });
     sounding();
@@ -78,18 +75,6 @@ export default function PlaybackExercise({ exercise, piano, onProgress, onComple
   }, [index]);
   useEffect(() => () => { engine.cancelScheduled(); clearTimeout(playingTimer.current); }, []);
   useEffect(() => piano.lockTranspose(), []);
-  // All Twelve Keys: the scale's keys light up, from the root to the upper root only (the user, 2026-12-08)
-  useEffect(() => {
-    if (q.layout === undefined) return;
-    piano.setLayout(q.layout); // the scale's layout, as in the Scales tab
-    piano.setOctave(qOctave); // 5 for roots below C, so they sound in the right octave
-  }, [index]);
-  useEffect(() => () => { if (q.layout !== undefined) { piano.setLayout(null); piano.setOctave(baseOctave); } }, []);
-  useEffect(() => {
-    if (!q.scaleKeys) return;
-    piano.setHighlight({ targets: (LAYOUTS[piano.layout] ?? LAYOUTS[0]).filter(k => q.scaleKeys.includes(k.semitone) && (q.tonic === undefined || (12 * k.octaveUp + k.semitone >= q.tonic && 12 * k.octaveUp + k.semitone <= q.tonic + 12))).map(k => k.code), wrong: null });
-    return () => piano.setHighlight(null);
-  }, [index, piano.layout]);
 
   // every key you play goes into the listening window; wrong keys just sound
   const onNoteRef = useRef();
@@ -98,7 +83,7 @@ export default function PlaybackExercise({ exercise, piano, onProgress, onComple
     setPlayed(p => {
       // two presses can land before a render: don't push past a finished pattern
       if (matchesPattern(p, q.play)) return p;
-      return pushPress(p, { semitone: e.semitone, oct: e.octave - qOctave }, q.play.length);
+      return pushPress(p, { semitone: e.semitone, oct: e.octave - baseOctave }, q.play.length);
     });
   };
   useEffect(() => piano.subscribe(e => onNoteRef.current(e)), [piano.subscribe]);

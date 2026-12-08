@@ -259,7 +259,7 @@
     0.45,
     0.3
   ],
-  "desk-piano-hide-outlines": 0,
+  "desk-piano-hide-outlines": 1,
   "desk-piano-choice-gap": 0.5,
   "desk-piano-jam-mode": "drop",
   "desk-piano-carnatic-mode": "relax",

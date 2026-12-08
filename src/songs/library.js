@@ -1025,6 +1025,34 @@ const RAW = [
               G A/0.5 F# E/0.5 D/0.5 |
               E/4`,
   },
+  {
+    id: 'chiru-chiru',
+    credits: { song: 'Chiru Chiru', music: 'Yuvan Shankar Raja', film: 'Aawaara', year: 2010, tamil: { song: 'Thuli Thuli', film: 'Paiya' } }, // for the YouTube title and description (src/video/description.js)
+    title: 'Chiru Chiru (piano melody)', // the sheet says "Awaara - Chiru Chiru Video | Yuvanshankar | Karthi"
+    level: 'Decoded songs',
+    bpm: 96,
+    decoded: true,
+    scale: 'B major',
+    // played in octave 5, G♯4 to F♯5 (the user, 2026-12-08; it was written G♯3 to F♯4 with the keys slid down, layout 2).
+    // High F♯ is past the normal layout's high F, so the keys slide up two places (row = D4…A5)
+    layout: -2,
+    hint: "Right-hand melody from your Songscription sheet, in B major (five sharps), in octave 5. The keys slide up two places for this song: T (G♯), Y (A♯), H (B), I (high C♯), O (high D♯), [ (high F♯). It opens T T, then T Y H I up to O (G♯ G♯, G♯ A♯ B C♯ D♯), answered by O O I, O O I, O [ I (D♯ D♯ C♯, D♯ D♯ C♯, D♯ F♯ C♯), twice. 96 BPM, so start at 75%.",
+    // Right hand only, from the user's Songscription sheet "Awaara - Chiru Chiru Video |
+    // Yuvanshankar | Karthi" (Aawaara, 2010, music Yuvan Shankar Raja; Tamil "Thuli Thuli", Paiya),
+    // B major (5 sharps), 4/4, q = 96, G♯3 to F♯4. Only the first 4 of the sheet's 12 bars:
+    // bars 5 to 12 (from the rest before B B B) were taken out (the user, 2026-12-08). They were:
+    //   r/0.5 B/0.5 B/0.5 B/0.5 A#/0.25 B/0.25 A#/0.5 G#/0.25 A#/0.25 F#/0.5 | G#/0.5 C#+ B/0.5 B/0.75 A#/0.25 B |
+    //   (bar 5 again) | G#/0.75 F#/0.25 G#/0.75 F#/0.25 G# r | F#/0.5 G#/0.5 r/0.25 B/0.5 A#/0.25 A#/0.75 F#/0.25 r |
+    //   (bar 9 again) | F#/0.5 G#/0.5 r/0.25 B/0.5 C#+/0.25 C#+/0.75 C#+/0.25 r | B/0.5 C#+/0.5
+    // The 4 bars played twice for a while; back to once (the user, 2026-12-08).
+    // The F♯ eighth in each D♯ F♯ C♯ ending stays one note: splitting it into two F♯ sixteenths
+    // was tried and reverted (the user, 2026-12-08).
+    // Chords (bass): G♯ | C♯ F♯ | G♯ | C♯ F♯
+    pattern: `G# G# G#/0.25 A#/0.25 B/0.25 C#+/0.25 D#+ |
+              D#+/0.5 D#+/0.25 C#+/0.25 D#+/0.5 D#+/0.25 C#+/0.25 D#+/0.5 F#+/0.5 C#+ |
+              G# G# G#/0.25 A#/0.25 B/0.25 C#+/0.25 D#+ |
+              D#+/0.5 D#+/0.25 C#+/0.25 D#+/0.5 D#+/0.25 C#+/0.25 D#+/0.5 F#+/0.5 C#+`,
+  },
 ];
 
 const CHORD_NAMES = { '0,4,7': 'C', '5,9,0': 'F', '9,0,4': 'Am', '4,7,11': 'Em', '7,11,2': 'G' };

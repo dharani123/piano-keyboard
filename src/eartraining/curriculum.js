@@ -1,8 +1,8 @@
 import { parseNotes } from '../data/songs.js';
 import { KEYS } from '../data/keymap.js';
 import { buildFlow, ROUNDS } from './flow.js';
-import { melodies, stepMelodies } from './melody.js';
-import { scaleTunes, hiddenScaleTune } from './scaleTune.js';
+import { melodies } from './melody.js';
+import { scaleTunes } from './scaleTune.js';
 import { rhythm } from './rhythm.js';
 import { KINDS, qaPatterns } from './questionAnswer.js';
 import { answerStaff } from './staff.js';
@@ -136,15 +136,9 @@ function identifyLesson(id, pool, n) {
 // keys until your last n notes are those swaras in order, then the names and staff
 // show all at once (the user, 2026-11-23; one by one before that). No mistakes counted, so unscored;
 // B = Hear again, N = Next (PlaybackExercise.jsx, eartraining/playback.js).
-// Before starting you pick a mode (LessonPage.jsx; the user, 2026-11-24): Melodious = patterns that
-// sound like small tunes (melody.js), Random = any swaras (removed 2026-12-03, the user). The first one is the default.
-// Fast (the user, 2026-12-03: gaps over 0.5 s are clear, under 0.4 s hard) = melodious tunes,
-// evenly spaced 0.3 to 0.4 s apart (PlaybackExercise draws the gap, ListenTiming.jsx). It has the
-// Rhythm checkbox too, on at first like Melodious (the user, 2026-12-03); then the slider is the beat.
-export const PLAYBACK_MODES = [
-  { id: 'melodious', label: 'Melodious', hint: 'like small tunes, with a rhythm' },
-  { id: 'fast', label: 'Fast', hint: 'small tunes with a rhythm, a beat of 0.3 to 0.4 s' },
-];
+// Melodious = patterns that sound like small tunes (melody.js). Modes picked before starting were
+// added on 2026-11-24 (Random, removed 2026-12-03; Fast, a beat of 0.3 to 0.4 s, added 2026-12-03 and
+// removed 2026-12-08, the user), so there are none now.
 // `variants` ({ white: black }, e.g. { D: 'C#' }): the tunes are made on the white keys of the
 // pool, then in each tune every Ri may turn into ri, every Ga into ga and so on, each half the time
 // (the user, 2026-12-07). The shapes stay the white-key ones (Sa to Pa is still a jump), and a tune
@@ -154,7 +148,7 @@ export function withVariants(names, variants, random = Math.random) {
   const swap = Object.fromEntries(Object.entries(variants).filter(() => random() < VARIANT_ODDS));
   return names.map(x => swap[x] ?? x);
 }
-// `scales`: each tune is in one major or minor scale, named in the prompt (scaleTune.js)
+// `scales`: each tune is in one random major or minor scale, not named (scaleTune.js)
 function playbackLesson(id, pool, n, variants = {}, scales = false) {
   const black = Object.values(variants);
   const white = pool.filter(x => !black.includes(x));
@@ -175,36 +169,18 @@ function playbackLesson(id, pool, n, variants = {}, scales = false) {
           : 'When your last notes are the whole pattern, in order, the swara names and the notes on the staff show all at once. After a wrong key, just play it again from the first swara.',
         `Press \`B\` to hear ${n === 1 ? 'it' : 'them'} again, and \`N\` for the next one.`,
       ] },
-      ...(scales ? ['With **Scales** ticked, each tune is in **one major or minor scale**, on any of the 12 keys, and the scale\'s name shows and its keys light up before it plays: only its seven notes come in the tune. The keys slide as they do in the Scales tab for that scale, and the tune goes up from its root to the root an octave higher. Unticked, each tune is still in one major or minor scale (so it sounds like a real tune), but which one is left for you to hear, on any of the twelve keys around Sa to upper Sa.'] : []),
+      ...(scales ? ['Each tune is in **one major or minor scale** (so it sounds like a real tune), on any of the twelve keys from Sa to upper Sa; which scale is left for you to hear.'] : []),
       ...(black.length ? [`In each tune, ${Object.entries(variants).map(([w, b]) => `**${SWARA_OF[w]}** or **${SWARA_OF[b]}**`).join(', and ')} (never both): listen for which one it is.`] : []),
       { tip: n === 1 ? `Hum ${SWARA_OF[pool[0]]} softly first, then hum the swara you heard: is it ${SWARA_OF[pool[0]]}, or how far up?` : 'Hum the swaras softly first, then find them on the keys.' },
     ],
     exercise: {
       type: 'playback',
-      modes: PLAYBACK_MODES,
-      // checkboxes next to the modes, all unticked by default (LessonPage.jsx). Scales: the
-      // 2026-12-08 tunes in one named scale; unticked, tunes in one hidden scale, normal layout
-      // (hiddenScaleTune; the user, 2026-12-08)
-      // Only repeat/steps: each next note the same (25%) or a step of the scale down (37.5%) or up (37.5%)
-      ...(scales && { options: [
-        { id: 'scales', label: 'Scales', hint: 'each tune in one major or minor scale' },
-        // unticked by default (the user, 2026-12-08; ticked by default for a while the same day)
-        { id: 'steps', label: 'Only repeat/steps', hint: 'each next note the same (25%), the next note of the scale down (37.5%) or up (37.5%)' },
-      ] }),
-      make: (mode = PLAYBACK_MODES[0].id, options = {}) => (scales ? scaleTunes(n, PLAYBACK_QUESTIONS, undefined, options.scales ? undefined : hiddenScaleTune, options.steps ? stepMelodies : undefined) : melodies(white, n, PLAYBACK_QUESTIONS))
+      make: () => (scales ? scaleTunes(n, PLAYBACK_QUESTIONS) : melodies(white, n, PLAYBACK_QUESTIONS))
         .map(m => ({ ...m, names: withVariants(m.names, variants), rhythm: rhythm(n, m.group) }))
-        .map(({ names, rhythm: beats, scale, scaleKeys, layout, tonic }) => ({
-        prompt: scaleKeys ? `${WORD[n][0].toUpperCase() + WORD[n].slice(1)} swaras in **${scale}**, one after the other. Play them back.`
-          : n === 1 ? 'One swara. Play it back.' : `${WORD[n][0].toUpperCase() + WORD[n].slice(1)} swaras, one after the other. Play them back.`,
+        .map(({ names, rhythm: beats }) => ({
+        prompt: n === 1 ? 'One swara. Play it back.' : `${WORD[n][0].toUpperCase() + WORD[n].slice(1)} swaras, one after the other. Play them back.`,
         play: parseNotes(names.join(' ')),
         rhythm: beats, // each note's start in beats (rhythm.js); with the Rhythm box unticked the notes are even
-        fast: mode === 'fast',
-        layout, // All Twelve Keys: the layout that puts the scale's root by `S` (scaleTune.js)
-        tonic, // All Twelve Keys: the root's pitch; only its octave lights up, root to upper root
-        // All Twelve Keys: a root below middle C (G to B, on the keys slid down) plays an octave up,
-        // octave 5 instead of 4 (the user, 2026-12-08)
-        octave: tonic === undefined ? undefined : tonic < 0 ? 1 : 0,
-        scaleKeys, // All Twelve Keys: the scale's keys light up (the user, 2026-12-08)
         swaras: names.map(swaraOf),
         // the graph's rows: one more on top when the unit has upper Sa (the same for every question, so no hint)
         range: pool.includes('C+') ? [0, 12] : [0, 11],
@@ -337,7 +313,7 @@ export const ROOT_UNIT = {
 // `opensOn` ('YYYY-MM-DD'): the whole unit stays locked until that day (Course.jsx)
 // `qa`: add Play it back: 6 notes Q and A at the end of Play It Back
 // `variants`: black keys that stand in for white ones in Play it back (see withVariants)
-// `scales`: Play it back tunes in one named major or minor scale (scaleTune.js)
+// `scales`: Play it back tunes in one random major or minor scale, not named (scaleTune.js)
 const unit = (title, key, pool, letters, sizes = [4, 5, 6], opensOn, qa = false, variants, scales = false) => {
   const patterns = letters.map((text, i) => ({ title: `Pattern ${i + 1}`, names: fromLetters(text) }));
   // sections: subheadings in the lesson list, numbered 3.1, 3.2, 3.3 (the user, 2026-11-17)
@@ -429,8 +405,8 @@ export const EAR_UNITS = [
   // Play it back: 6 notes Q and A was added and removed on 2026-12-03 (the user). To bring it back
   // as the last Play It Back lesson, pass `undefined, true` after [4, 5, 6, 8].
   unit('All White Keys', 'white', ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C+'], [], [4, 5, 6, 8]),
-  // All Twelve Keys, Play It Back only (the user, 2026-12-08): each tune is in one major or minor
-  // scale on any key, and the scale is named, so the keys come down to its seven (scaleTune.js).
+  // All Twelve Keys, Play It Back only (the user, 2026-12-08): each tune is in one random major or
+  // minor scale, its notes from Sa to upper Sa (scaleTune.js).
   // It replaced 'White Keys, C♯, G♯' (2026-12-07: white-key tunes where Ri may be ri and Da may
   // be da). To bring that back:
   // unit('White Keys, C♯, G♯', 'csgs', ['C', 'C#', 'D', 'E', 'F', 'G', 'G#', 'A', 'B', 'C+'], [], [4, 5, 6, 8],

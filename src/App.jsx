@@ -39,7 +39,7 @@ export default function App() {
   const [storedTranspose, setTranspose] = useState(0);
   const [transposeLocks, setTransposeLocks] = useState(0);
   const transpose = TRANSPOSE_ENABLED ? effectiveTranspose(storedTranspose, transposeLocks) : 0;
-  const [effects, setEffects] = useState({ volume: 0.7, reverb: 0.5, chorus: 0 }); // reverb 50% (the user, 2026-12-07; was 25%)
+  const [effects, setEffects] = useState({ volume: 0.7, reverb: 0.25, chorus: 0 }); // reverb 25% (the user, 2026-12-08; 50% from 2026-12-07, 25% before)
   const [pedalLatched, setPedalLatched] = useState(false);
   const [pressed, setPressed] = useState(() => new Set());
   const [lastNote, setLastNote] = useState(null);
@@ -181,7 +181,6 @@ export default function App() {
     setLayout: setSongLayout,
     layout,
     // sets the octave (Ear Training's All Twelve Keys moves it per question; the user, 2026-12-08)
-    setOctave: o => setOctave(clamp(o, MIN_OCTAVE, MAX_OCTAVE)),
     // keys held right now, as { semitone, octave }
     getHeld: () => [...heldRef.current.values()],
   };

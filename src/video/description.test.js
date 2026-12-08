@@ -12,8 +12,8 @@ describe('video title and description', () => {
     expect(videoSlug(songFromLibrary['moonu-just-the-two-of-us'])).toBe('moonu-bgm-just-the-two-of-us');
   });
 
-  it('titles videos "<Song> Piano Notes | <music or artist> | <film>"', () => {
-    expect(videoTitle(tereBina)).toBe('Tere Bina Piano Notes | A. R. Rahman | Guru');
+  it('titles videos "<Song> Piano Notes | <film> | <music or artist>"', () => {
+    expect(videoTitle(tereBina)).toBe('Tere Bina Piano Notes | Guru | A. R. Rahman');
     expect(videoTitle(blinding)).toBe('Blinding Lights Piano Notes | The Weeknd');
     expect(videoTitle({ title: 'Mystery (piano melody)' })).toBe('Mystery Piano Notes');
   });
@@ -39,13 +39,15 @@ describe('video title and description', () => {
     expect(videoDescription(tereBina)).toContain("' = the octave above");
   });
 
-  it('makes hashtags people search for, skipping ones without a letter', () => {
+  it('makes hashtags people search for, a film named without letters as <film>Movie', () => {
     expect(videoHashtags(tereBina)).toEqual(['#TereBina', '#TereBinaPiano', '#Guru', '#ARRahman',
       '#PianoNotes', '#PianoTutorial', '#FallingNotes', '#EasyPiano']);
     expect(videoHashtags(songFromLibrary['nee-paata-madhuram'])).not.toContain('#3');
+    expect(videoHashtags(songFromLibrary['nee-paata-madhuram']).slice(2, 4)).toEqual(['#3Movie', '#AnirudhRavichander']);
     // a Telugu song's Tamil names, for both audiences (the user, 2026-12-03)
     const po = songFromLibrary['po-ve-po'];
-    expect(videoHashtags(po).slice(0, 4)).toEqual(['#PoVePo', '#PoVePoPiano', '#PoNeePo', '#Moonu']);
+    expect(videoHashtags(po).slice(0, 6)).toEqual(['#PoVePo', '#PoVePoPiano', '#3Movie', '#PoNeePo', '#Moonu', '#AnirudhRavichander']);
+    expect(reelCaption(po)).toMatch(/#3Movie.*#AnirudhRavichander/);
     expect(reelCaption(po)).toContain('Tamil: Po Nee Po (Moonu)');
     expect(reelCaption(po)).toMatch(/#PoNeePo.*#Moonu/);
     expect(videoTags(po)).toContain('po nee po piano notes');
@@ -74,7 +76,8 @@ describe('video title and description', () => {
 
   it('writes the song name and composer under a reel\'s piano', () => {
     expect(reelLines(songFromLibrary['less-than-zero-melody'])).toEqual(['Less Than Zero Piano Notes', 'The Weeknd']);
-    expect(reelLines(songFromLibrary['tere-bina'])).toEqual(['Tere Bina Piano Notes', 'A. R. Rahman']);
+    expect(reelLines(songFromLibrary['tere-bina'])).toEqual(['Tere Bina Piano Notes', 'Guru | A. R. Rahman']);
+    expect(reelCaption(songFromLibrary['chiru-chiru']).split('\n')[0]).toBe('Chiru Chiru Piano Notes | Aawaara | Yuvan Shankar Raja 🎹');
   });
 
   it('writes an Instagram reel caption for every decoded song, within Instagram\'s limit', () => {
@@ -103,9 +106,9 @@ describe('video title and description', () => {
 describe('Dream Version (a reel made with Dream Keys)', () => {
   const dream = { ...songFromLibrary['aawaara-love-bgm'], version: 'Dream' };
   it('names the version in the reel, its caption, the title and the description, in its own folder', () => {
-    expect(reelLines(dream)).toEqual(['Aawaara Movie Love BGM Piano Notes', 'Dream Version | Yuvan Shankar Raja']);
-    expect(reelCaption(dream).split('\n')[0]).toBe('Aawaara Movie Love BGM Piano Notes | Dream Version | Yuvan Shankar Raja 🎹');
-    expect(videoTitle(dream)).toBe('Aawaara Movie Love BGM Piano Notes | Dream Version | Yuvan Shankar Raja | Aawaara');
+    expect(reelLines(dream)).toEqual(['Aawaara Movie Love BGM Piano Notes', 'Dream Version | Aawaara | Yuvan Shankar Raja']);
+    expect(reelCaption(dream).split('\n')[0]).toBe('Aawaara Movie Love BGM Piano Notes | Dream Version | Aawaara | Yuvan Shankar Raja 🎹');
+    expect(videoTitle(dream)).toBe('Aawaara Movie Love BGM Piano Notes | Dream Version | Aawaara | Yuvan Shankar Raja');
     expect(videoDescription(dream).split('\n')[0]).toMatch(/^Aawaara Movie Love BGM \| Dream Version from Aawaara/);
     expect(videoSlug(dream)).toBe('aawaara-movie-love-bgm-dream-version');
     expect(videoSlug(songFromLibrary['aawaara-love-bgm'])).toBe('aawaara-movie-love-bgm');

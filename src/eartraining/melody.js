@@ -198,28 +198,5 @@ export function melodies(pool, n, count, random = Math.random) {
   return rounds;
 }
 
-// Only repeat/steps (the user, 2026-12-08): from a random swara, each next one is the same swara
-// 25% of the time, else a step to the next swara of the pool, 37.5% down and 37.5% up (the user, 2026-12-08; 30/35/35 and 20/40/40 tried the same day and dropped);
-// at the pool's ends the step goes inwards. [{ names }], at least two different swaras, never
-// the same pattern twice running.
-export const STEP_REPEAT = 0.25;
-export function stepMelodies(pool, n, count, random = Math.random) {
-  const rounds = [];
-  while (rounds.length < count) {
-    const path = [Math.floor(random() * pool.length)];
-    while (path.length < n) {
-      const at = path.at(-1);
-      if (random() < STEP_REPEAT) { path.push(at); continue; }
-      const up = at === 0 ? true : at === pool.length - 1 ? false : random() < 0.5;
-      path.push(at + (up ? 1 : -1));
-    }
-    const names = path.map(i => pool[i]);
-    if (n > 1 && new Set(names).size < 2) continue;
-    if (names.join() === rounds.at(-1)?.names.join()) continue;
-    rounds.push({ names });
-  }
-  return rounds;
-}
-
 // Just the swara names
 export const melodyRounds = (...args) => melodies(...args).map(m => m.names);
