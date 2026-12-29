@@ -9,6 +9,7 @@ import { parsePitch, keySigSpots, beatsOf } from '../../sheet/notation.js';
 //   { n: 'E4' | ['G#4', 'B3'], d: 'w'|'h'|'q'|'e'|'s', dot, tie, beam: 's'|'m'|'e',
 //     hl, label, art: 'stacc'|'accent'|'fermata', above: 'E/G♯', dyn: 'mf' }
 //     (an accidental in the pitch, e.g. 'F#4' or 'Fn4', is drawn in front of the note)
+//     tup: 's'|'m'|'e' (also on rests) groups a triplet under a "3"; beats = its real length
 //   { r: 'w'|'h'|'q'|'e'|'s', dot, hl, label, above, dyn }   rest
 //   { bar: '|' | '||' | '|.' | '|:' | ':|' }                  bar line
 //   { hairpin: '<' | '>', w }                                   crescendo / diminuendo
@@ -70,7 +71,7 @@ function Accidental({ acc, x, y }) {
 }
 
 // One staff's worth of items, already laid out
-function Voice({ placed, clef, top, ink, hairpins = [], onStep }) {
+function Voice({ placed, clef, top, ink, hairpins = [], onStep, onLength, onPick }) {
   const bottom = top + 4 * S;
   const yOf = d => bottom - (d - REF[clef]) * (S / 2);
   const stepOf = d => d - REF[clef];
@@ -99,9 +100,14 @@ function Voice({ placed, clef, top, ink, hairpins = [], onStep }) {
     if (g.every(i => placed[i].item.d === 's')) {
       out.push(<rect key={`beam2${g[0]}`} x={x1 - 0.8} y={up ? beamY + 7 : beamY - 11.5} width={x2 - x1 + 1.6} height={4.5} fill={ink(false)} />);
     } else {
-      // a 16th beamed with eighths gets a short second beam, pointing into the group
+      // 16ths side by side share a second beam; a 16th alone among eighths gets a short one, pointing into the group
+      const isS = k => placed[g[k]]?.item.d === 's';
       g.forEach((i, k) => {
-        if (placed[i].item.d !== 's') return;
+        if (isS(k) && isS(k + 1)) {
+          const xa = placed[i].x + (up ? 5.2 : -5.2), xb = placed[g[k + 1]].x + (up ? 5.2 : -5.2);
+          out.push(<rect key={`beam2${i}`} x={xa - 0.8} y={up ? beamY + 7 : beamY - 11.5} width={xb - xa + 1.6} height={4.5} fill={ink(false)} />);
+        }
+        if (!isS(k) || isS(k - 1) || isS(k + 1)) return;
         const x = placed[i].x + (up ? 5.2 : -5.2);
         const len = 9;
         const left = k === g.length - 1 ? x - len : x;
@@ -117,6 +123,37 @@ function Voice({ placed, clef, top, ink, hairpins = [], onStep }) {
     const [point, open] = h.type === '<' ? [a, b] : [b, a];
     out.push(<polyline key={`hp${k}`} points={`${open},${y - 5} ${point},${y} ${open},${y + 5}`} fill="none" stroke={ink(false)} strokeWidth={1.2} />);
   }
+
+  // triplets: a "3" above the group, with a bracket unless one beam joins it all
+  let from3 = null;
+  placed.forEach((p, i) => {
+    if (p.item.tup === 's') from3 = i;
+    if (p.item.tup !== 'e' || from3 === null) return;
+    const group = placed.slice(from3, i + 1);
+    const tops = group.filter(q => q.item.n).map(q => {
+      const ds = [].concat(q.item.n).map(h => parsePitch(h).diatonic);
+      const beam = groupOf[placed.indexOf(q)];
+      const up = beam ? beam.up : stepOf(ds.reduce((a, b) => a + b, 0) / ds.length) < 4;
+      const head = Math.min(...ds.map(yOf));
+      return up ? (beam ? beam.beamY : head - 3.5 * S) : head - 6;
+    });
+    const y = Math.min(top, ...tops) - 7;
+    const x1 = group[0].x - 5, x2 = group.at(-1).x + 7, mid = (x1 + x2) / 2;
+    out.push(<text key={`tu${i}`} x={mid} y={y} className="st-tuplet" textAnchor="middle" dominantBaseline="central">3</text>);
+    const joined = groupOf[from3] && groupOf[from3].group.at(-1) === i;
+    if (!joined) {
+      out.push(<path key={`tb${i}`} d={`M ${x1} ${y + 5} V ${y} H ${mid - 6} M ${mid + 6} ${y} H ${x2} V ${y + 5}`} fill="none" stroke={ink(false)} strokeWidth={1.1} />);
+    }
+    from3 = null;
+  });
+
+  // picking (Delete part): the whole height of a note's or rest's column is one click target
+  const pickArea = (i, item, x, y1, y2) => (
+    <rect key={`pk${i}`} className={'st-pick' + (item.hl ? ' on' : '')} x={x - 9} y={y1} width={18} height={y2 - y1} rx={4}
+      onClick={e => { e.stopPropagation(); onPick(item.span); }}>
+      <title>{item.r ? 'Pick this rest' : 'Pick this note'}</title>
+    </rect>
+  );
 
   placed.forEach((p, i) => {
     const { item, x } = p;
@@ -151,6 +188,7 @@ function Voice({ placed, clef, top, ink, hairpins = [], onStep }) {
       else out.push(<text key={i} x={x} y={top + 2 * S} className="st-glyph" fill={color} style={{ fontSize: S * 4, fontFamily: MUSIC_FONT }} textAnchor="middle" dominantBaseline="central">{REST_GLYPH[r]}</text>);
       if (item.dot) out.push(<circle key={`rd${i}`} cx={x + 10} cy={top + 1.5 * S} r={1.8} fill={color} />);
       if (item.label) out.push(<text key={`lb${i}`} x={x} y={bottom + 2.2 * S} className="st-label" fill={color}>{item.label}</text>);
+      if (onPick && item.span) out.push(pickArea(i, item, x, top - 2 * S, bottom + 3 * S));
       return;
     }
 
@@ -225,11 +263,18 @@ function Voice({ placed, clef, top, ink, hairpins = [], onStep }) {
 
     // editing: + above the note (a semitone up) and − below it (down), in rows above the
     // note names and below the swaras
-    if (onStep && item.src !== undefined) {
+    if (onPick && item.span) {
+      out.push(pickArea(i, item, x, Math.min(top - 2 * S, Math.min(...ys) - 4 * S), Math.max(bottom + 3 * S, Math.max(...ys) + 4 * S)));
+    }
+    // Edit notes (onStep) or Edit duration (onLength), one at a time (the user, 2026-12-21):
+    // + above the note and − below it, round for pitch, square for length
+    const onEdit = onPick ? null : onStep ?? onLength;
+    if (onEdit && item.src !== undefined) {
+      const pitch = Boolean(onStep);
       const btn = (key, y, sign, delta) => (
-        <g key={key} className="st-step" onClick={e => { e.stopPropagation(); onStep(item.src, delta); }}>
-          <title>{delta > 0 ? 'A semitone up' : 'A semitone down'}</title>
-          <circle cx={x} cy={y} r={7.5} />
+        <g key={key} className={'st-step' + (pitch ? '' : ' st-len')} onClick={e => { e.stopPropagation(); onEdit(item.src, delta); }}>
+          <title>{pitch ? (delta > 0 ? 'A semitone up' : 'A semitone down') : delta > 0 ? 'Longer (16th → 8th → dotted 8th → quarter → dotted quarter → half → dotted half → whole)' : 'Shorter'}</title>
+          {pitch ? <circle cx={x} cy={y} r={7.5} /> : <rect x={x - 7} y={y - 7} width={14} height={14} rx={3} />}
           <text x={x} y={y} textAnchor="middle" dominantBaseline="central">{sign}</text>
         </g>
       );
@@ -278,7 +323,10 @@ function xToBeat(placed, x) {
 // playhead: beats from the start for a moving line across the staff (null = none)
 // onBeatClick(beat): clicking the staff gives the beat of the note or rest nearest the click
 // onStep(src, ±1): draws a + and − at every note with a `src` (sheet editing)
-export default function Staff({ clef = 'treble', keySig = 0, time = null, items = [], lower = null, hairpins, caption, scale = 1.45, playhead = null, onBeatClick = null, onStep = null }) {
+// onLength(src, ±1): instead of onStep, a square + and − for the note's length
+// onPick(span): instead, every note and rest with a `span` is clicked to pick it (Delete part); items with
+// `hl` are drawn in the accent colour
+export default function Staff({ clef = 'treble', keySig = 0, time = null, items = [], lower = null, hairpins, caption, scale = 1.45, playhead = null, onBeatClick = null, onStep = null, onLength = null, onPick = null }) {
   const svgRef = useRef(null);
   const drawnRef = useRef(null);
   const grand = Boolean(lower);
@@ -339,7 +387,7 @@ export default function Staff({ clef = 'treble', keySig = 0, time = null, items 
               fill="none" stroke="var(--text)" strokeWidth={2.2} />
           </>
         )}
-        <Voice placed={upper} clef={grand ? 'treble' : clef} top={TOP} ink={ink} hairpins={hairpins} onStep={onStep} />
+        <Voice placed={upper} clef={grand ? 'treble' : clef} top={TOP} ink={ink} hairpins={hairpins} onStep={onStep} onLength={onLength} onPick={onPick} />
         {grand && <Voice placed={lowerPlaced} clef="bass" top={TOP + GRAND_GAP} ink={ink} />}
         </g>
         {playhead !== null && (

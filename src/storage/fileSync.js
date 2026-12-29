@@ -22,6 +22,7 @@ const BROWSER_ONLY = [
   'desk-piano-open-ear-lesson-unit',
   'desk-piano-open-identify-lesson',
   'desk-piano-open-identify-lesson-unit',
+  'desk-piano-improv-scale', // the Improv tab's scale: a place in the app, changes often
 ];
 const synced = key => key.startsWith(PREFIX) && !BROWSER_ONLY.includes(key);
 const URL = '/__progress';

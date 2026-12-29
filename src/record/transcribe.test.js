@@ -79,3 +79,51 @@ describe('toStaffRows with a song\'s own bars', () => {
     expect([row.start, row.end]).toEqual([0, 12]);
   });
 });
+
+describe('toStaffRows beams of three', () => {
+  it('beams an eighth and two 16ths that fill a beat, tie and all', () => {
+    const { events } = parseSong('E+/3 E+/0.5 E+/0.25 D+/0.75 E+ G/2');
+    const notes = toStaffRows(events.map(e => ({ start: e.beat, beats: e.beats, notes: e.notes })))[0].items.filter(i => i.n);
+    expect(notes.slice(1, 4).map(i => [i.d, i.beam])).toEqual([['e', 's'], ['s', 'm'], ['s', 'e']]);
+    expect(notes[3].tie).toBe(true);
+  });
+});
+
+describe('toStaffRows triplets', () => {
+  const draw = (pattern, opts) => toStaffRows(parseSong(pattern).events.map(e => ({ start: e.beat, beats: e.beats, notes: e.notes })), opts)[0].items;
+  const shape = i => [i.n ?? 'r', i.d ?? i.r, i.tup, i.beam];
+
+  it('draws three thirds of a beat as three beamed eighths, not tied 16ths', () => {
+    const items = draw('F/0.333 F/0.333 F#/0.334 F# G/2').slice(0, 4);
+    expect(items.map(shape)).toEqual([['F4', 'e', 's', 's'], ['F4', 'e', 'm', 'm'], ['F#4', 'e', 'e', 'e'], ['F#4', 'q', undefined, undefined]]);
+    expect(items.some(i => i.tie)).toBe(false);
+    expect(items.slice(0, 3).reduce((sum, i) => sum + i.beats, 0)).toBeCloseTo(1);
+  });
+
+  it('draws two thirds and a third as a quarter and an eighth', () => {
+    expect(draw('G/0.667 F/0.333 G/0.5 A/0.5 C/2').slice(0, 4).map(shape)).toEqual([
+      ['G4', 'q', 's', undefined], ['F4', 'e', 'e', undefined], ['G4', 'e', undefined, 's'], ['A4', 'e', undefined, 'e']]);
+  });
+
+  it('counts a rest in the triplet and beams the notes after it', () => {
+    expect(draw('r/0.333 D/0.333 C/0.334 C/3').slice(0, 3).map(shape)).toEqual([
+      ['r', 'e', 's', undefined], ['D4', 'e', 'm', 's'], ['C4', 'e', 'e', 'e']]);
+  });
+
+  it('ties a note held on out of a triplet, when asked', () => {
+    const { events } = parseSong('D/0.667 E/0.667 E D/0.666 E/0.667 E/0.333');
+    const items = toStaffRows(events.map(e => ({ start: e.beat, beats: e.beats, notes: e.notes })), { tieTriplets: true })[0].items;
+    expect(items.filter(i => i.n).map(i => [i.d, i.tup, !!i.tie])).toEqual([
+      ['q', 's', false], ['q', 'm', false], ['q', 'e', true], ['e', 's', false], ['q', 'e', false], ['q', 's', false], ['e', 'e', false],
+    ]);
+  });
+
+  it('draws six to a beat as two 16th triplets', () => {
+    expect(draw('A/0.167 B/0.167 A/0.166 G/0.333 A/0.167 C/3').slice(0, 5).map(shape)).toEqual([
+      ['A4', 's', 's', 's'], ['B4', 's', 'm', 'm'], ['A4', 's', 'e', 'e'], ['G4', 'e', 's', 's'], ['A4', 's', 'e', 'e']]);
+  });
+
+  it('leaves a lone third as plain notes', () => {
+    expect(draw('A/0.333 C/1 C/2.667').some(i => i.tup)).toBe(false);
+  });
+});

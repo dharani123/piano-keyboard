@@ -5,7 +5,7 @@ import { VOICE_SETS, setOfVoice, familiesOf } from '../audio/voices.js';
 // keys). playSlotRef: a spot under the dropdowns where the open song puts a second Start/Stop button.
 export default function VoicePanel({ voiceId, onSelect, playSlotRef }) {
   const set = setOfVoice(voiceId);
-  // a new set keeps the same instrument when it has one (FluidR3 Violin → Musyng Kite Violin)
+  // a new set keeps the same instrument when it has one
   const pickSet = id => {
     const next = VOICE_SETS.find(s => s.id === id);
     const name = voiceId.split('/').pop();

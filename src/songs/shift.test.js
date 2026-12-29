@@ -10,8 +10,9 @@ describe('shiftedScale', () => {
     expect(shiftedScale('E♭ major', 1)).toBe('E major');
     expect(shiftedScale('F♯ minor', 2)).toBe('G♯ minor');
     expect(shiftedScale('B major', 1)).toBe('C major');
-    expect(shiftedScale('A minor', 1)).toBe('B♭ minor');
+    expect(shiftedScale('A minor', 1)).toBe('A♯ minor');
     expect(shiftedScale('C major', 0)).toBe('C major');
+    expect(shiftedScale('B♭ major', 0)).toBe('A♯ major'); // flat names in, sharp names out
   });
 });
 

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { youtubeUpload } from './server/youtube.js';
 import { removeSongEntry } from './server/removeSong.js';
-import { shiftNoteInLibrary } from './server/editNote.js';
+import { shiftNoteInLibrary, cutBeats, patternInLibrary, editPatternInLibrary, stepLength, setEventLength } from './server/editNote.js';
 import { reelJobs } from './server/reelJobs.js';
 
 const PROGRESS_FILE = 'saved-progress.json';
@@ -47,8 +47,8 @@ function progressFile() {
 
 // /__video saves a song's falling-notes video (src/video/record.js) as an MP4 with ffmpeg
 // (H.264 + AAC, which YouTube and Instagram take as is). In three steps:
-//   POST /__video/begin?name=slug&fps&offset&duration[&reel=1]  body: the recorded sound (WebM).
-//     Starts ffmpeg; `offset` = seconds into the sound where the picture starts. Replies { id }.
+//   POST /__video/begin?name=slug&fps&duration[&reel=1]  body: the song's sound (WAV),
+//     starting with the picture. Starts ffmpeg. Replies { id }.
 //   POST /__video/frames?id  body: JPEG frames one after another, in order.
 //   POST /__video/end?id  finishes the MP4 and replies { file, info, caption }.
 //   (POST /__video/cancel?id stops and deletes it.)
@@ -90,7 +90,6 @@ function videoFiles() {
           const name = (q.get('name') || 'song').replace(/[^a-z0-9-]/gi, '') || 'song';
           const reel = q.get('reel') === '1';
           const fps = Number(q.get('fps')) || 60;
-          const offset = Math.max(0, Number(q.get('offset')) || 0);
           const duration = Number(q.get('duration')) || 0;
           const chunks = [];
           req.on('data', c => chunks.push(c));
@@ -100,11 +99,11 @@ function videoFiles() {
             const base = reel ? `${name}_reel` : name;
             let file = `${base}.mp4`;
             for (let i = 2; fs.existsSync(path.join(folder, file)); i++) file = `${base}-${i}.mp4`;
-            const audio = path.join(folder, `.${file}.webm`);
+            const audio = path.join(folder, `.${file}.wav`);
             fs.writeFileSync(audio, Buffer.concat(chunks));
             const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error',
               '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
-              '-ss', String(offset), '-i', audio,
+              '-i', audio,
               '-map', '0:v', '-map', '1:a', ...(duration ? ['-t', String(duration)] : []),
               '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', String(fps),
               '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', path.join(folder, file)]);
@@ -200,6 +199,58 @@ function songFiles() {
             res.end(String(e.message ?? e));
           }
         });
+      });
+      // POST /__songs/cut { id, fromBeat, toBeat }: deletes the song's notes and rests between two
+      // beats, and what is written between them, from "Delete part" on its sheet music (the user,
+      // 2026-12-21). Answers { before }, the whole pattern as it was, for Undo.
+      // POST /__songs/pattern { id, pattern, expect }: puts a whole pattern back (that Undo), only
+      // if the song's pattern is still `expect`, so it never overwrites a change made since.
+      const postJson = (route, handle) => server.middlewares.use(route, (req, res) => {
+        if (req.method !== 'POST') { res.statusCode = 405; return res.end(); }
+        let raw = '';
+        req.on('data', c => { raw += c; });
+        req.on('end', () => {
+          try {
+            const body = JSON.parse(raw);
+            const text = fs.readFileSync(file, 'utf8');
+            const out = typeof body.id === 'string' ? handle(body, text) : null;
+            if (!out) { res.statusCode = 404; return res.end(`Can't change the pattern of "${body.id}" in library.js`); }
+            fs.writeFileSync(file, out.text);
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify(out.reply ?? {}));
+          } catch (e) {
+            res.statusCode = 500;
+            res.end(String(e.message ?? e));
+          }
+        });
+      });
+      postJson('/__songs/cut', ({ id, fromBeat, toBeat }, text) => {
+        const before = patternInLibrary(text, id);
+        const next = before !== null && editPatternInLibrary(text, id, p => cutBeats(p, fromBeat, toBeat));
+        return next ? { text: next, reply: { before, after: patternInLibrary(next, id) } } : null;
+      });
+      // POST /__songs/length { id, event, delta } or { id, event, beats }: makes a note a step longer
+      // (+1) or shorter (-1) through stepLength's lengths, or exactly `beats` long (Undo), from the
+      // sheet's length + and − (the user, 2026-12-21). Answers { before }, its old length.
+      postJson('/__songs/length', ({ id, event, delta, beats }, text) => {
+        if (!Number.isInteger(event)) return null;
+        let reply = null;
+        const next = editPatternInLibrary(text, id, p => {
+          const now = setEventLength(p, event, 1);
+          if (!now) return null;
+          const want = delta === 1 || delta === -1 ? stepLength(now.before, delta) : beats;
+          if (!(want > 0) || want > 64) return null;
+          const done = setEventLength(p, event, want);
+          reply = { before: now.before, after: want };
+          return done.pattern;
+        });
+        return next ? { text: next, reply } : null;
+      });
+      postJson('/__songs/pattern', ({ id, pattern, expect }, text) => {
+        if (typeof pattern !== 'string' || !pattern.trim() || pattern.includes('`') || pattern.includes('${')) return null;
+        if (patternInLibrary(text, id) !== expect) return null;
+        const next = editPatternInLibrary(text, id, () => pattern);
+        return next && { text: next };
       });
     },
   };

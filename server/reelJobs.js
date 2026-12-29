@@ -8,6 +8,8 @@
 //   POST /__reel/progress?id { stage, progress, file, caption, error }  from the page
 //   GET  /__reel/list      every job: { id, title, stage, progress, file, caption, error }
 //   POST /__reel/cancel?id, /__reel/dismiss?id
+//   POST /__reel/reveal?id  opens the finished reel's folder in the file manager, the reel selected
+//                           (the user, 2026-12-15: a Show in folder button on the card)
 // Stages: starting, recording, drawing, saving, done, error, cancelled.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -16,6 +18,18 @@ import { spawn } from 'node:child_process';
 
 const CHROME = 'google-chrome';
 const FINISHED = new Set(['done', 'error', 'cancelled']);
+
+// Show a file in the desktop's file manager with it selected (FileManager1 over D-Bus, which GNOME's
+// Files answers); if that fails, just open its folder.
+function revealInFolder(file) {
+  const uri = `file://${file.split(path.sep).map(encodeURIComponent).join('/')}`;
+  const dbus = spawn('gdbus', ['call', '--session', '--dest', 'org.freedesktop.FileManager1',
+    '--object-path', '/org/freedesktop/FileManager1', '--method', 'org.freedesktop.FileManager1.ShowItems',
+    `['${uri}']`, ''], { stdio: 'ignore' });
+  const fallback = () => spawn('xdg-open', [path.dirname(file)], { stdio: 'ignore', detached: true }).unref();
+  dbus.on('error', fallback);
+  dbus.on('exit', code => { if (code !== 0) fallback(); });
+}
 
 export function reelJobs(server, { cancelTagged }) {
   const jobs = new Map();
@@ -98,6 +112,14 @@ export function reelJobs(server, { cancelTagged }) {
         if (!FINISHED.has(job.stage)) job.stage = 'cancelled';
         stopChrome(job);
         cancelTagged(`reel${job.id}`);
+        return reply(200, { ok: true });
+      }
+      if (step === 'reveal') {
+        if (job.stage !== 'done' || !job.file) return reply(409, { error: 'The reel is not saved yet' });
+        const videos = path.resolve(server.config.root, 'videos');
+        const file = path.resolve(server.config.root, job.file);
+        if (!file.startsWith(videos + path.sep) || !fs.existsSync(file)) return reply(404, { error: 'The reel file is gone' });
+        revealInFolder(file);
         return reply(200, { ok: true });
       }
       if (step === 'dismiss') {

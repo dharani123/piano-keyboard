@@ -26,7 +26,7 @@ export const MAX_WIDTH = 1840;
 export const MAX_HEIGHT = 540;
 // How long a note takes from the top to the keys. The app's own speed (2.1 s) felt too fast here (the user, 2026-11-25).
 export const FALL_SECONDS = 3;
-export const TAIL_SECONDS = 2; // silence after the last note, so it can ring out
+export const TAIL_SECONDS = 0.5; // after the last note ends, before the closing card (2 s felt too long: the user, 2026-12-20)
 export const END_SECONDS = 4; // the closing card asking for song requests (the user, 2026-12-01)
 
 const BLACK = [1, 3, 6, 8, 10];

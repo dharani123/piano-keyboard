@@ -13,3 +13,11 @@ youtube-client.json
 
 # Instagram upload: access token (would give anyone the account)
 .instagram-token
+
+# Downloaded sample zips (Pianobook instruments), unzipped into piano_samples/
+pianobook/
+
+# Songscription MIDI files: transcriptions of film songs (this repo is public)
+midi-files/
+
+__pycache__/

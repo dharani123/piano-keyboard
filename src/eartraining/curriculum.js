@@ -2,10 +2,12 @@ import { parseNotes } from '../data/songs.js';
 import { KEYS } from '../data/keymap.js';
 import { buildFlow, ROUNDS } from './flow.js';
 import { melodies } from './melody.js';
-import { scaleTunes } from './scaleTune.js';
-import { rhythm } from './rhythm.js';
+import { scaleTunes, noteName } from './scaleTune.js';
+import { songTunes } from './songTune.js';
+import { spanRhythm } from './rhythm.js';
 import { KINDS, qaPatterns } from './questionAnswer.js';
 import { answerStaff } from './staff.js';
+import { relativeRounds } from './relative.js';
 
 // The Ear Training tab: basic swara patterns (Sa = C). Each unit has seven fixed patterns
 // that fall like Relax (exercise type 'flow', see flow.js), then practice lessons (3 to 6
@@ -16,7 +18,8 @@ import { answerStaff } from './staff.js';
 // C+ = upper Sa, an octave above Sa
 // black keys: small ri ga da ni and Ma♯ (All Twelve Keys; the user, 2026-12-07)
 const SWARA_OF = { C: 'Sa', 'C#': 'ri', D: 'Ri', 'D#': 'ga', E: 'Ga', F: 'Ma', 'F#': 'Ma♯', G: 'Pa', 'G#': 'da', A: 'Da', 'A#': 'ni', B: 'Ni', 'C+': 'Sa' };
-const KEY_OF = { C: 'S', 'C#': 'E', D: 'D', 'D#': 'R', E: 'F', F: 'G', 'F#': 'Y', G: 'H', 'G#': 'U', A: 'J', 'A#': 'I', B: 'K', 'C+': 'L' };
+const KEY_OF = { C: 'S', 'C#': 'E', D: 'D', 'D#': 'R', E: 'F', F: 'G', 'F#': 'Y', G: 'H', 'G#': 'U', A: 'J', 'A#': 'I', B: 'K', 'C+': 'L',
+  'C#+': 'P', 'D+': ';', 'D#+': '[', 'E+': "'" }; // upper ri Ri ga Ga (Sa to Upper Ga, the user, 2026-12-14)
 // a swara's name from a note name in any octave ('D+' is Ri, 'B-' Ni)
 const swaraOf = x => SWARA_OF[x] ?? SWARA_OF[x.replace(/[+-]+$/, '')];
 const pitchOf = n => n.semitone + 12 * n.oct;
@@ -44,10 +47,10 @@ export function patternRounds(pool, n, count, random = Math.random) {
 const NOTE_OF = { S: 'C', R: 'D', G: 'E', M: 'F', P: 'G', D: 'A', N: 'B', s: 'C+' };
 const fromLetters = text => [...text.replace(/\s/g, '')].map(c => NOTE_OF[c]);
 
-const list = names => names.map(x => `**${x === 'C+' ? 'upper Sa' : SWARA_OF[x]}**`).join(names.length > 2 ? ', ' : ' and ')
+const list = names => names.map(x => `**${x.endsWith('+') ? `upper ${swaraOf(x)}` : SWARA_OF[x]}**`).join(names.length > 2 ? ', ' : ' and ')
   .replace(/, (?=[^,]*$)/, ' and ');
 const keyPicture = pool => ({
-  keys: { mark: pool, labels: Object.fromEntries(pool.map(x => [x, `${SWARA_OF[x]} ${KEY_OF[x]}`])) },
+  keys: { mark: pool, labels: Object.fromEntries(pool.map(x => [x, `${swaraOf(x)} ${KEY_OF[x]}`])) },
   caption: pool.includes('C+') && pool.includes('C') ? 'Sa is C, the `S` key. Upper Sa is the high C, the `L` key.'
     : pool.includes('C+') ? 'Upper Sa is the high C, the `L` key.'
     : pool.includes('C') ? 'Sa is C, the `S` key.' : 'Pa is G, the `H` key (Sa is C).',
@@ -102,7 +105,7 @@ export function patternQuestions(pool, n, count, random = Math.random) {
   });
 }
 
-const WORD = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight' };
+const WORD = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten' };
 const EXAMPLE = { 2: '(Sa Sa)', 3: '(Sa Sa Ri)', 4: '(Sa Sa Ri Sa)', 5: '(Sa Sa Ri Sa Ri)' };
 function identifyLesson(id, pool, n) {
   const what = n === 1 ? '**one swara**' : `**${WORD[n]} swaras**`;
@@ -148,43 +151,71 @@ export function withVariants(names, variants, random = Math.random) {
   const swap = Object.fromEntries(Object.entries(variants).filter(() => random() < VARIANT_ODDS));
   return names.map(x => swap[x] ?? x);
 }
-// `scales`: each tune is in one random major or minor scale, not named (scaleTune.js)
-function playbackLesson(id, pool, n, variants = {}, scales = false) {
+// `scales`: each tune is in one random major or minor scale, not named (scaleTune.js); true runs
+// Sa to upper Sa, a number is the top note in semitones from Sa (16 = upper Ga)
+// `span`: how many beats each tune lasts (the user, 2026-12-14: a fixed stretch of time, 2, 4, 6 or
+// 8 beats, filled with as many notes as its rhythm makes; before, a fixed number of notes, 3 to 10,
+// with rhythm(n, group) fitted to them). The rhythm comes first (spanRhythm), then a tune of that many notes.
+// `songs`: a Decoded Songs checkbox, on at first, asks stretches of the decoded songs instead
+// (songTune.js; the user, 2026-12-28), from Sa up to the same top note as `scales`.
+function playbackLesson(id, pool, span, variants = {}, scales = false, songs = false) {
   const black = Object.values(variants);
   const white = pool.filter(x => !black.includes(x));
-  const swaras = n === 1 ? 'one swara' : `${WORD[n]} swaras`;
+  // the graph's rows: one more on top when the unit has upper Sa (the same for every question, so no hint)
+  const range = [0, Math.max(11, ...parseNotes(pool.join(' ')).map(pitchOf))];
+  const tune = beats => (scales ? scaleTunes(beats.length, 1, Math.random, scales === true ? 12 : scales, beats)
+    : melodies(white, beats.length, 1, Math.random, beats))[0];
   return {
     id,
-    title: `Play it back: ${n} note${n > 1 ? 's' : ''}`,
+    title: `Play it back: ${span} beats`,
     unscored: true,
     theory: [
-      n === 1
-        ? `The app plays **one swara** from ${list(pool)}. Play it back on the keys.`
-        : `The app plays **${swaras}** from ${list(pool)}, one after the other. Play them back on the keys, in the same order.`,
+      `The app plays a short tune **${span} beats** long from ${list(pool)}: as many swaras as its rhythm fits in, so some tunes have more notes than others. Play them back on the keys, in the same order.`,
       keyPicture(pool),
       { list: [
         'Play as many keys as you like: wrong keys just sound, nothing counts as a mistake.',
-        n === 1
-          ? 'As soon as you play the swara you heard, a ✔, its name and its note on the staff show.'
-          : 'When your last notes are the whole pattern, in order, the swara names and the notes on the staff show all at once. After a wrong key, just play it again from the first swara.',
-        `Press \`B\` to hear ${n === 1 ? 'it' : 'them'} again, and \`N\` for the next one.`,
+        'When your last notes are the whole pattern, in order, the swara names and the notes on the staff show all at once. After a wrong key, just play it again from the first swara.',
+        'Press `B` to hear them again, and `N` for the next one.',
       ] },
-      ...(scales ? ['Each tune is in **one major or minor scale** (so it sounds like a real tune), on any of the twelve keys from Sa to upper Sa; which scale is left for you to hear.'] : []),
+      ...(scales ? [`Each tune is in **one major or minor scale** (so it sounds like a real tune), on any of the twelve keys from Sa to ${list([pool.at(-1)]).replaceAll('*', '')}; which scale is left for you to hear.`] : []),
+      ...(songs ? ['With **Decoded Songs** ticked, each tune is a short piece of one of your decoded songs instead, in its own rhythm. The song is named once you have played it back.'] : []),
       ...(black.length ? [`In each tune, ${Object.entries(variants).map(([w, b]) => `**${SWARA_OF[w]}** or **${SWARA_OF[b]}**`).join(', and ')} (never both): listen for which one it is.`] : []),
-      { tip: n === 1 ? `Hum ${SWARA_OF[pool[0]]} softly first, then hum the swara you heard: is it ${SWARA_OF[pool[0]]}, or how far up?` : 'Hum the swaras softly first, then find them on the keys.' },
+      { tip: 'Hum the swaras softly first, then find them on the keys.' },
     ],
     exercise: {
       type: 'playback',
-      make: () => (scales ? scaleTunes(n, PLAYBACK_QUESTIONS) : melodies(white, n, PLAYBACK_QUESTIONS))
-        .map(m => ({ ...m, names: withVariants(m.names, variants), rhythm: rhythm(n, m.group) }))
-        .map(({ names, rhythm: beats }) => ({
-        prompt: n === 1 ? 'One swara. Play it back.' : `${WORD[n][0].toUpperCase() + WORD[n].slice(1)} swaras, one after the other. Play them back.`,
-        play: parseNotes(names.join(' ')),
-        rhythm: beats, // each note's start in beats (rhythm.js); with the Rhythm box unticked the notes are even
-        swaras: names.map(swaraOf),
-        // the graph's rows: one more on top when the unit has upper Sa (the same for every question, so no hint)
-        range: pool.includes('C+') ? [0, 12] : [0, 11],
-      })),
+      make: () => {
+        const rounds = [];
+        while (rounds.length < PLAYBACK_QUESTIONS) {
+          const beats = spanRhythm(span);
+          const made = tune(beats);
+          const names = withVariants(made.names, variants);
+          if (names.join() === rounds.at(-1)?.names.join()) continue;
+          rounds.push({ names, beats, scale: made.scale, steps: made.steps });
+        }
+        return rounds.map(({ names, beats, scale, steps }) => ({
+          prompt: `${names.length} swaras in ${span} beats. Play them back.`,
+          play: parseNotes(names.join(' ')),
+          rhythm: beats, // each note's start in beats (rhythm.js); with the Rhythm box unticked the notes are even
+          swaras: names.map(swaraOf),
+          // hidden-scale units: the scale and its notes (0..11 from C), shown and lit once it's played back (the user, 2026-12-21)
+          ...(scale && { scale, steps }),
+          range,
+        }));
+      },
+      ...(songs && {
+        makeSongs: () => songTunes(span, PLAYBACK_QUESTIONS, pitchOf(parseNotes(pool.at(-1))[0])).map(({ pitches, beats, song }) => {
+          const names = pitches.map(noteName);
+          return {
+            prompt: `${names.length} swaras in ${span} beats. Play them back.`,
+            play: parseNotes(names.join(' ')),
+            rhythm: beats,
+            swaras: names.map(swaraOf),
+            song, // named once it's played back
+            range,
+          };
+        }),
+      }),
     },
   };
 }
@@ -219,6 +250,38 @@ function qaLesson(id, pool) {
         split: 3, // a gap between the question and the answer in the names
         kind: KINDS.find(k => k.id === m.kind).title,
         range: pool.includes('C+') ? [0, 12] : [0, 11],
+      })),
+    },
+  };
+}
+
+// Relative pitch (every unit; the user, 2026-12-24, after the Lessons tab's Ear training, where the root
+// is always C): a new root from the unit's keys each question, shown, then one more of its keys to find
+// by pressing it. Finding it moves on by itself (RelativeExercise.jsx, relative.js).
+const RELATIVE_QUESTIONS = 20;
+// upper swaras say so, so Sa → upper Sa can be told apart
+const keyNote = x => ({ ...parseNotes(x)[0], swara: `${x.endsWith('+') ? 'upper ' : ''}${swaraOf(x)}` });
+function relativeLesson(id, pool) {
+  return {
+    id,
+    title: 'Find the second key',
+    unscored: true,
+    theory: [
+      `The app plays a **root**, then **one more key**, both from ${list(pool)}. The root's name shows and its key is lit; find the second key by pressing it.`,
+      keyPicture(pool),
+      { list: [
+        'Every question has a **new root**, so listen to how far the second note is from it, up or down.',
+        'Wrong keys just sound, nothing counts as a mistake. The right key takes you to the next question.',
+        'Press `B` to hear both notes again.',
+      ] },
+      { tip: 'Hum the root, then slide your voice to the second note: is it higher or lower, a small step or a big jump?' },
+    ],
+    exercise: {
+      type: 'relative',
+      make: () => relativeRounds(pool, RELATIVE_QUESTIONS).map(({ root, target }) => ({
+        prompt: 'The root, then one more key. Which key is it?',
+        root: keyNote(root),
+        target: keyNote(target),
       })),
     },
   };
@@ -308,20 +371,24 @@ export const ROOT_UNIT = {
 };
 
 // All open. Patterns go up in blocks of four, two and one, then down the same way, then up and down together
-// `sizes`: how many notes each Play it back lesson plays (4, 5 and 6 in every unit; 1 and 2 notes
+// `sizes`: how many beats each Play it back lesson lasts, 2, 4, 6 and 8 everywhere (the user, 2026-12-14).
+// Before, how many notes each Play it back lesson played (4, 5 and 6 in every unit; 1 and 2 notes
 // removed by the user, 2026-11-24; 3 removed 2026-11-30, it felt easy; 5 removed and put back the same day)
 // `opensOn` ('YYYY-MM-DD'): the whole unit stays locked until that day (Course.jsx)
 // `qa`: add Play it back: 6 notes Q and A at the end of Play It Back
 // `variants`: black keys that stand in for white ones in Play it back (see withVariants)
 // `scales`: Play it back tunes in one random major or minor scale, not named (scaleTune.js)
-const unit = (title, key, pool, letters, sizes = [4, 5, 6], opensOn, qa = false, variants, scales = false) => {
+// `songs`: Play it back has a Decoded Songs checkbox (songTune.js)
+const unit = (title, key, pool, letters, sizes = [2, 4, 6, 8], opensOn, qa = false, variants, scales = false, songs = false) => {
+  const relative = !letters.length; // not in the old basic-pattern units, which are out of the list
   const patterns = letters.map((text, i) => ({ title: `Pattern ${i + 1}`, names: fromLetters(text) }));
   // sections: subheadings in the lesson list, numbered 3.1, 3.2, 3.3 (the user, 2026-11-17)
   const sections = [
     ['Patterns', patterns.map((p, i) => patternLesson(`et-${key}-p${i + 1}`, i + 1, pool, patterns))],
     // Identify Notes section removed 2026-11-19 (the user: Play it back covers it). To bring it back:
     // ['Identify Notes', [1, 2, 3, 4].map(n => identifyLesson(`et-${key}-id${n}`, pool, n))],
-    ['Play It Back', [...sizes.map(n => playbackLesson(`et-${key}-pb${n}`, pool, n, variants, scales)), ...(qa ? [qaLesson(`et-${key}-pb6qa`, pool)] : [])]],
+    ['Play It Back', [...sizes.map(b => playbackLesson(`et-${key}-b${b}`, pool, b, variants, scales, songs)), ...(qa ? [qaLesson(`et-${key}-pb6qa`, pool)] : [])]],
+    ...(relative ? [['Relative Pitch', [relativeLesson(`et-${key}-rel`, pool)]]] : []),
     // Guess the Tune section removed 2026-12-03 (the user). To bring it back:
     // ['Guess the Tune', GUESS_SIZES.map(n => guessLesson(`et-${key}-gt${n}`, pool, n))],
   ].filter(([, lessons]) => lessons.length);
@@ -334,7 +401,9 @@ const unit = (title, key, pool, letters, sizes = [4, 5, 6], opensOn, qa = false,
   };
 };
 
-export const EAR_UNITS = [
+// The basic-pattern units, Sa, Ri up to Pa, Da, Ni, Sa, were taken out of the list (the user,
+// 2026-12-14: not needed any more). To bring them back, put ...BASIC_UNITS first in EAR_UNITS.
+export const BASIC_UNITS = [
   unit('Sa, Ri', 'sr', ['C', 'D'], [
     'SSSS RRRR',
     'SSRR SSRR',
@@ -400,19 +469,36 @@ export const EAR_UNITS = [
     'sNDP sNDP',
     'PDNs sNDP',
   ]), // unlocked a day early (the user, 2026-11-24; was to open 2026-11-25)
+];
+
+export const EAR_UNITS = [
+  // Four close notes each, Play It Back only (the user, 2026-12-14): the ear is free for the rhythm.
+  // Plain melodious tunes over the four (melody.js), no hidden scale. The first four, the middle
+  // four and the end four come first, then the wider units (the user's order, 2026-12-14).
+  unit('Sa, ri, Ri, ga', 'srrg', ['C', 'C#', 'D', 'D#'], []),
+  unit('Ga, Ma, Ma♯, Pa', 'gmmp', ['E', 'F', 'F#', 'G'], []),
+  unit('Da, ni, Ni, Sa', 'dnns', ['A', 'A#', 'B', 'C+'], []),
   // Play It Back only, no patterns (the user, 2026-11-25); 8 notes added 2026-11-27 (the user,
   // comfortable with melodious 6; 7 skipped on purpose); 3 removed 2026-11-30
   // Play it back: 6 notes Q and A was added and removed on 2026-12-03 (the user). To bring it back
   // as the last Play It Back lesson, pass `undefined, true` after [4, 5, 6, 8].
-  unit('All White Keys', 'white', ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C+'], [], [4, 5, 6, 8]),
+  unit('All White Keys', 'white', ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C+'], []),
   // All Twelve Keys, Play It Back only (the user, 2026-12-08): each tune is in one random major or
   // minor scale, its notes from Sa to upper Sa (scaleTune.js).
   // It replaced 'White Keys, C♯, G♯' (2026-12-07: white-key tunes where Ri may be ri and Da may
   // be da). To bring that back:
   // unit('White Keys, C♯, G♯', 'csgs', ['C', 'C#', 'D', 'E', 'F', 'G', 'G#', 'A', 'B', 'C+'], [], [4, 5, 6, 8],
   //   undefined, false, { D: 'C#', A: 'G#' }),
-  unit('All Twelve Keys', 'all12', ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', 'C+'], [], [3, 4, 5, 6, 8],
+  // 10 notes added 2026-12-11 and removed 2026-12-14, here and in Sa to Upper Ga (the user)
+  unit('All Twelve Keys', 'all12', ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', 'C+'], [], undefined,
     undefined, false, undefined, true),
+  // Sa to Upper Ga (named Up to Upper Ga the same day; the user, 2026-12-14, after a week of All Twelve Keys): the same hidden-scale
+  // tunes, with upper ri, Ri, ga and Ga added on top, Sa to upper Ga (C4 to E5).
+  unit('Sa to Upper Ga', 'upga', ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', 'C+', 'C#+', 'D+', 'D#+', 'E+'], [], undefined,
+    undefined, false, undefined, 16, true),
+  // Major C Chord (melodious tunes over only Sa, Ga and Pa) was added and removed on 2026-12-17
+  // (the user). To bring it back:
+  // unit('Major C Chord', 'cmaj', ['C', 'E', 'G'], []),
   // Identify Root removed 2026-12-08 (the user). To bring it back:
   // ROOT_UNIT,
 ];

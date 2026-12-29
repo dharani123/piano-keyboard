@@ -11,7 +11,7 @@ import { pluckSamples, veenaSamples } from './pluck.js';
 //   dreamy voices also → dream send → long convolver → master
 let ctx = null;
 let bus, master, chorusWet, reverbWet, dreamIn, compressor;
-const settings = { volume: 0.7, reverb: 0.25, chorus: 0 };
+const settings = { volume: 0.7, reverb: 0.5, chorus: 0 };
 
 const voices = new VoiceManager(startVoice, stopVoice);
 
@@ -20,7 +20,11 @@ function ensure() {
   ctx = new (window.AudioContext || window.webkitAudioContext)();
   ctx.addEventListener('statechange', checkAudio);
   startWatch();
+  buildChain();
+}
 
+// The signal chain above, on the current `ctx`
+function buildChain() {
   compressor = ctx.createDynamicsCompressor();
   compressor.connect(ctx.destination);
   master = ctx.createGain();
@@ -58,7 +62,7 @@ function ensure() {
   applySettings();
 }
 
-// Every instrument by id: the synthesised and Salamander voices, and the soundfont ones
+// Every instrument by id: the synthesised voices and recorded pianos, and the soundfont ones
 const soundfontById = Object.fromEntries(SOUNDFONT_INSTRUMENTS.map(i => [i.id, i]));
 const instOf = id => instrumentById[id] ?? soundfontById[id] ?? instrumentById.piano;
 
@@ -90,20 +94,27 @@ function startSampled(freq, inst, note, buffer, cents, now) {
   const source = ctx.createBufferSource();
   source.buffer = buffer;
   source.detune.value = cents;
-  // a held note goes round the recording's loop (in frames at the files' rate), as the SFZ says
-  if (note.loop) {
-    source.loop = true;
-    source.loopStart = note.loop[0] / inst.sampled.rate;
-    source.loopEnd = note.loop[1] / inst.sampled.rate;
-  }
   const out = ctx.createGain();
   out.gain.value = inst.sampled.gain ?? 1;
   let chain = source;
-  if (note.cutoff) { // a darker recording's tone matched to its neighbours (the SFZ's lpf_2p)
-    const lpf = ctx.createBiquadFilter();
-    lpf.type = 'lowpass';
-    lpf.frequency.value = note.cutoff;
-    chain = chain.connect(lpf);
+  // The knock of the key and hammer sits under the note's own pitch: a steep high-pass just below it
+  // (24 dB an octave, a Butterworth in two parts; a high-pass's Q is in dB) leaves only the note
+  if (inst.sampled.cutThump) {
+    for (const q of [0.541, 1.307]) {
+      const hpf = ctx.createBiquadFilter();
+      hpf.type = 'highpass';
+      hpf.frequency.value = freq * 0.75;
+      hpf.Q.value = 20 * Math.log10(q);
+      chain = chain.connect(hpf);
+    }
+  }
+  // or only turned down by some dB, a middle ground (the note itself loses about 1 dB)
+  if (inst.sampled.softenThump) {
+    const shelf = ctx.createBiquadFilter();
+    shelf.type = 'lowshelf';
+    shelf.frequency.value = freq * 0.65;
+    shelf.gain.value = -inst.sampled.softenThump;
+    chain = chain.connect(shelf);
   }
   chain.connect(out).connect(bus);
   if (inst.space) {
@@ -546,14 +557,6 @@ export const engine = {
     wake();
     return ctx.currentTime;
   },
-  // Everything heard from the speakers, as a MediaStream (for recording a video).
-  // Call the returned function to stop the tap.
-  tapOutput() {
-    wake();
-    const dest = ctx.createMediaStreamDestination();
-    compressor.connect(dest);
-    return { stream: dest.stream, release: () => { try { compressor.disconnect(dest); } catch { /* context rebuilt */ } } };
-  },
   // Play a note on its own (not tied to a key) starting at `when` for `duration` seconds
   // Loads a sampled voice's notes ahead of playing (the Voice panel, reels); resolves when they are in
   prepare(instrumentId) {
@@ -565,6 +568,26 @@ export const engine = {
     const voice = startVoice(freq, instrumentId, start);
     stopVoice(voice, start + duration);
     track({ end: start + duration + voice.release + 0.2, cancel: () => stopVoice(voice) });
+  },
+  // The sound of `notes` ({ freq, start, duration }, in seconds) as an AudioBuffer `seconds` long,
+  // worked out sample by sample instead of played, so a busy computer can't put a gap in it or
+  // make it late. The chain and voices are built on an offline context standing in for `ctx`; that
+  // is all done before this returns its promise, so the live sound never sees it.
+  render(notes, instrumentId, seconds, sampleRate = 48000) {
+    const live = { ctx, bus, master, chorusWet, reverbWet, dreamIn, compressor };
+    const glides = new Map(lastGlide);
+    const offline = new OfflineAudioContext(2, Math.ceil(seconds * sampleRate), sampleRate);
+    try {
+      ctx = offline;
+      lastGlide.clear();
+      buildChain();
+      for (const n of notes) stopVoice(startVoice(n.freq, instrumentId, n.start), n.start + n.duration);
+    } finally {
+      ({ ctx, bus, master, chorusWet, reverbWet, dreamIn, compressor } = live);
+      lastGlide.clear();
+      for (const [id, last] of glides) lastGlide.set(id, last);
+    }
+    return offline.startRendering();
   },
   click(when, accent = false) {
     wake();

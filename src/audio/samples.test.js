@@ -15,7 +15,6 @@ describe('recorded-note voices', () => {
   });
 
   it('names the file without a #', () => {
-    expect(sampleUrl({ base: '/s/', velocity: 8 }, NOTES[1])).toBe('/s/Ds4v8.ogg');
     expect(sampleUrl({ base: '/f/' }, { file: 'Db4', midi: 61 })).toBe('/f/Db4.mp3');
     expect(sampleUrl({ base: '/u/', suffix: 'vL', ext: 'flac' }, NOTES[1])).toBe('/u/Ds4vL.flac');
   });

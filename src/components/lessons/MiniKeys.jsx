@@ -13,7 +13,8 @@ const isWhite = s => bySemitone[((s % 12) + 12) % 12].type === 'white';
 // note an octave higher, so a scale reads in order from its root instead of wrapping at C.
 export default function MiniKeys({ mark = [], labels = {}, from }) {
   let lo = 0;
-  let hi = mark.includes('C+') ? 12 : 11;
+  // marks past C+ ('E+', the user, 2026-12-14) carry the picture on into the next octave
+  let hi = Math.max(11, ...mark.map(x => SEMITONES[x.replace(/\+/g, '')] + 12 * (x.match(/\+/g)?.length ?? 0)));
   if (from != null) {
     lo = SEMITONES[from];
     hi = lo + 12;
@@ -26,7 +27,7 @@ export default function MiniKeys({ mark = [], labels = {}, from }) {
   let whiteCount = 0;
   for (let s = lo; s <= hi; s++) {
     const k = bySemitone[s % 12];
-    const note = from == null && s === 12 ? 'C+' : k.note;
+    const note = from == null && s >= 12 ? k.note + '+' : k.note;
     if (k.type === 'white') keys.push({ ...k, s, note, index: whiteCount++ });
     else keys.push({ ...k, s, note, after: whiteCount - 1 });
   }

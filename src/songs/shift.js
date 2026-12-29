@@ -3,7 +3,7 @@
 // The moved song carries `saShift` (the semitones its notes moved, k or k - 12), so the views
 // that name swaras can count them from the new Sa. (Carnatic songs use `sa` for their tanpura.)
 import { SHIFTS, playable } from '../data/keymap.js';
-import { MAJOR_ROOTS, MINOR_ROOTS } from '../scales/curriculum.js';
+import { MAJOR_ROOTS, MINOR_ROOTS, sharpRoot } from '../scales/curriculum.js';
 
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const mod12 = x => ((x % 12) + 12) % 12;
@@ -29,7 +29,8 @@ export function shiftSong(song, k) {
 
 // "E♭ major" moved k semitones, spelled as the Scales tab spells its 24 scales
 export function shiftedScale(name, k) {
-  const [root, quality] = name.split(' ');
+  const [flatOrSharp, quality] = name.split(' ');
+  const root = sharpRoot(flatOrSharp);
   const roots = quality === 'minor' ? MINOR_ROOTS : MAJOR_ROOTS;
   const at = [MAJOR_ROOTS, MINOR_ROOTS].map(r => r.indexOf(root)).find(i => i >= 0);
   return `${roots[mod12(at + k)]} ${quality}`;
@@ -47,7 +48,8 @@ export function nextShift(song, k, dir) {
 // The Sa shift (0..11) that moves a song to C major, or to A minor if it is a minor song
 // (the user, 2026-11-30: one button straight to the all-white-keys scale)
 export function shiftToWhite(name) {
-  const [root, quality] = name.split(' ');
+  const [flatOrSharp, quality] = name.split(' ');
+  const root = sharpRoot(flatOrSharp);
   const minor = quality === 'minor';
   const at = (minor ? MINOR_ROOTS : MAJOR_ROOTS).indexOf(root);
   return mod12((minor ? 9 : 0) - at);

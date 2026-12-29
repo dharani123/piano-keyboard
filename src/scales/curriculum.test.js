@@ -8,7 +8,7 @@ const playableIn = (n, shift) => keyAt(n.semitone, n.oct, shift) !== undefined;
 describe('scales curriculum', () => {
   it('has 24 units, major and minor on each of the 12 notes', () => {
     expect(SCALE_UNITS).toHaveLength(24);
-    expect(SCALE_UNITS.map(u => u.title).slice(0, 4)).toEqual(['C major', 'C minor', 'D♭ major', 'C♯ minor']);
+    expect(SCALE_UNITS.map(u => u.title).slice(0, 4)).toEqual(['C major', 'C minor', 'C♯ major', 'C♯ minor']);
     expect(SCALE_UNITS.every(u => u.openStart)).toBe(true);
   });
 
@@ -31,13 +31,13 @@ describe('scales curriculum', () => {
     }
   });
 
-  it('spells each note on its own letter', () => {
+  it('names each note by its key, always with sharps (the user, 2026-12-21)', () => {
     const byName = Object.fromEntries(SCALES.map(s => [s.name, s.names.join(' ')]));
-    expect(byName['F♯ major']).toBe('F♯ G♯ A♯ B C♯ D♯ E♯ F♯');
-    expect(byName['D♭ major']).toBe('D♭ E♭ F G♭ A♭ B♭ C D♭');
+    expect(byName['F♯ major']).toBe('F♯ G♯ A♯ B C♯ D♯ F F♯');
+    expect(byName['C♯ major']).toBe('C♯ D♯ F F♯ G♯ A♯ C C♯');
     expect(byName['A minor']).toBe('A B C D E F G A');
-    expect(byName['G♯ minor']).toBe('G♯ A♯ B C♯ D♯ E F♯ G♯');
-    for (const s of SCALES) expect(new Set(s.names.slice(0, 7).map(n => n[0])).size, s.name).toBe(7);
+    expect(byName['A♯ minor']).toBe('A♯ C C♯ D♯ F F♯ G♯ A♯');
+    expect(SCALES.some(s => s.name.includes('♭') || s.names.join().includes('♭'))).toBe(false);
   });
 
   it('places C–F and B in the normal layout and the rest where they fit', () => {

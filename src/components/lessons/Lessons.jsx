@@ -8,12 +8,14 @@ import { EAR_UNITS, EAR_LESSONS } from '../../eartraining/curriculum.js';
 import SongsMode from '../songs/SongsMode.jsx';
 import RelaxMode from '../songs/RelaxMode.jsx';
 import ReelDownloads from '../songs/ReelDownloads.jsx';
+import ImprovMode from '../improv/ImprovMode.jsx';
 
 const CARNATIC_MODE_KEY = 'desk-piano-carnatic-mode';
 const TAB_KEY = 'desk-piano-tab';
 // The Identify Notes tab was removed 2026-11-17 (Ear Training covers it); src/identify is kept, unused
 // The Record tab was removed 2026-12-04 (src/record/transcribe.js stays: the sheet music uses toStaffRows)
-const TABS = ['carnatic', 'lessons', 'scales', 'ear', 'western', 'decoded', 'sheet'];
+// Improv: free play in a chosen scale (the user, 2026-12-08), shown as the Experiment tab since 2026-12-09
+const TABS = ['carnatic', 'lessons', 'scales', 'improv', 'ear', 'western', 'decoded', 'sheet'];
 
 export default function Lessons({ piano }) {
   const [progress, setProgress] = useState(loadProgress);
@@ -59,13 +61,16 @@ export default function Lessons({ piano }) {
         <button className={tab === 'carnatic' ? 'active' : ''} onClick={() => setTab('carnatic')}>Carnatic 🪕</button>
         <button className={tab === 'lessons' ? 'active' : ''} onClick={() => setTab('lessons')}>Lessons 📚</button>
         <button className={tab === 'scales' ? 'active' : ''} onClick={() => setTab('scales')}>Scales 🎹</button>
+        <button className={tab === 'improv' ? 'active' : ''} onClick={() => setTab('improv')}>Experiment 🎶</button>
         <button className={tab === 'ear' ? 'active' : ''} onClick={() => setTab('ear')}>Ear Training 🎧</button>
         <button className={tab === 'western' ? 'active' : ''} onClick={() => setTab('western')}>Western Music 🎵</button>
         <button className={tab === 'decoded' ? 'active' : ''} onClick={() => setTab('decoded')}>Decoded Songs 🎼</button>
         <button className={tab === 'sheet' ? 'active' : ''} onClick={() => setTab('sheet')}>Sheet Reading 📜</button>
       </div>
       {tab === 'carnatic' && carnaticMode === 'relax' ? <RelaxMode piano={piano} modeSwitch={modeSwitch} /> : tab === 'western' || tab === 'decoded' || tab === 'carnatic' ? <SongsMode key={tab} kind={tab} piano={piano} modeSwitch={tab === 'carnatic' ? modeSwitch : null} /> : (
-      tab === 'ear'
+      tab === 'improv'
+        ? <ImprovMode piano={piano} />
+        : tab === 'ear'
         ? <Course key="ear" storageKey="desk-piano-open-ear-lesson" title="Ear training" units={EAR_UNITS} lessons={EAR_LESSONS} progress={progress} update={update} piano={piano} />
         : tab === 'scales'
         ? <Course key="scales" storageKey="desk-piano-open-scales-lesson" title="Scales" units={SCALE_UNITS} lessons={SCALE_LESSONS} progress={progress} update={update} piano={piano} />

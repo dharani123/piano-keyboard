@@ -10,6 +10,7 @@ import FlowExercise from './FlowExercise.jsx';
 import PlaybackExercise from './PlaybackExercise.jsx';
 import GuessExercise from './GuessExercise.jsx';
 import RootExercise from './RootExercise.jsx';
+import RelativeExercise from './RelativeExercise.jsx';
 import { playingViewDelta } from '../../lessons/playingView.js';
 import { PASS_STARS } from '../../lessons/progress.js';
 
@@ -110,7 +111,7 @@ export default function LessonPage({ lesson, bestStars, hasNext, piano, onFinish
     : () => (exerciseStartStop.current ? exerciseStartStop.current() : show('theory', pageRef.current));
   useEffect(() => piano.onStartStop(() => startStop.current()), []);
 
-  const Exercise = { rhythm: RhythmExercise, ear: EarExercise, choice: ChoiceExercise, playlist: PlaylistExercise, flow: FlowExercise, playback: PlaybackExercise, guess: GuessExercise, root: RootExercise }[lesson.exercise.type] ?? StepExercise;
+  const Exercise = { rhythm: RhythmExercise, ear: EarExercise, choice: ChoiceExercise, playlist: PlaylistExercise, flow: FlowExercise, playback: PlaybackExercise, guess: GuessExercise, root: RootExercise, relative: RelativeExercise }[lesson.exercise.type] ?? StepExercise;
   const backToNotes = () => show('theory', pageRef.current);
 
   const active = phase !== 'theory' && piano.slot && createPortal(
@@ -118,8 +119,8 @@ export default function LessonPage({ lesson, bestStars, hasNext, piano, onFinish
       <div className="slot-head">
         <span className="lesson-num">Lesson {lesson.num}</span> <b>{lesson.title}{mode && ` · ${mode.label}`}</b>
         {/* Play it back: new patterns from question 1, in the same mode (the user, 2026-11-25) */}
-        {phase === 'exercise' && lesson.exercise.type === 'playback' && (
-          <button className="link" onClick={e => { retry(); e.currentTarget.blur(); }} title="Start again from the first question, with new patterns">↻ Restart</button>
+        {phase === 'exercise' && ['playback', 'relative'].includes(lesson.exercise.type) && (
+          <button className="link" onClick={e => { retry(); e.currentTarget.blur(); }} title="Start again from the first question, with new questions">↻ Restart</button>
         )}
         <button className="link" onClick={backToNotes}>Lesson notes ↓</button>
       </div>

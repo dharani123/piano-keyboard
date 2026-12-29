@@ -12,6 +12,18 @@ import { useState } from 'react';
 const GAP = { min: 0.2, max: 1.2, initial: 0.5, spread: 0.15 };
 const HOLD = { min: 0.1, max: 3, initial: 1, spread: 0.3 };
 const STEP = 0.05;
+// With a rhythm the slider is in BPM, beats a minute (the user, 2026-12-14; before, a Beat slider in
+// seconds). The beat is still kept in seconds (60 / BPM); a random beat is rounded to 5 BPM.
+// Capped at 100 BPM (the user, 2026-12-22, after 80 the same day; 120 from 2026-12-15, before that
+// 240, then 100 for a moment): the slider, Random and Reset.
+const BPM = { min: 40, max: 100, step: 5 };
+// Play it back's random Beat never goes below this (the user, 2026-12-09, practising All Twelve
+// Keys: start slow, lower it bit by bit later): the BPM cap, 0.6 s at 100 BPM.
+const BEAT_FLOOR = 60 / BPM.max;
+const BEAT = { ...GAP, low: BEAT_FLOOR };
+const BEAT_RESET = Math.max(GAP.initial, 60 / BPM.max);
+const toBpm = sec => Math.round(60 / sec / BPM.step) * BPM.step;
+const randomBeat = () => 60 / toBpm(random(BEAT));
 
 // standard normal sample (Box-Muller)
 const normal = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
@@ -26,7 +38,19 @@ const random = ({ min, max, initial, spread, low = min, high = max }) => {
 
 // Fresh random values when an exercise opens. Done in the initial state, not an effect, so
 // the first notes an exercise plays already use them.
-const randomStart = (gapRange = GAP) => ({ gap: random(gapRange), hold: random(HOLD) });
+const randomStart = beat => ({ gap: beat ? randomBeat() : random(GAP), hold: random(HOLD) });
+
+function BpmSlider({ value, onChange }) {
+  const bpm = toBpm(value);
+  return (
+    <label className="gap-slider" title="Speed: beats a minute">
+      BPM
+      <input type="range" min={BPM.min} max={BPM.max} step={BPM.step} value={bpm}
+        onChange={e => onChange(60 / Number(e.target.value))} onPointerUp={e => e.currentTarget.blur()} />
+      <span className="gap-value">{bpm}</span>
+    </label>
+  );
+}
 
 function Slider({ label, title, range, value, onChange }) {
   return (
@@ -47,7 +71,8 @@ function Slider({ label, title, range, value, onChange }) {
 // Returns { gap(i), starts(n), hold, sliders, rhythmOn, shuffle() }: gap(i) = seconds after note i (0-based),
 // starts(n) = each note's start offset in seconds, sliders = the controls to render.
 export function useListenTiming(rhythm = null) {
-  const [initial] = useState(() => randomStart());
+  const [initial] = useState(() => randomStart(!!rhythm));
+  const drawGap = () => (rhythm ? randomBeat() : random(GAP));
   const [gapValue, setGap] = useState(initial.gap);
   const [hold, setHold] = useState(initial.hold);
   const [rhythmOn, setRhythmOn] = useState(true);
@@ -56,19 +81,21 @@ export function useListenTiming(rhythm = null) {
   const starts = n => Array.from({ length: n }, (_, i) => (beats ? beats[i] : i) * gapValue);
 
   const randomise = e => {
-    setGap(random(GAP));
+    setGap(drawGap());
     setHold(random(HOLD));
     e.currentTarget.blur();
   };
   const reset = e => {
-    setGap(GAP.initial);
+    setGap(rhythm ? BEAT_RESET : GAP.initial);
     setHold(HOLD.initial);
     e.currentTarget.blur();
   };
 
   const sliders = (
     <span className="listen-timing">
-      <Slider label={beats ? 'Beat' : 'Gap'} title={beats ? 'How long one beat lasts' : 'Time between the notes'} range={GAP} value={gapValue} onChange={setGap} />
+      {beats
+        ? <BpmSlider value={gapValue} onChange={setGap} />
+        : <Slider label="Gap" title="Time between the notes" range={GAP} value={Number(gapValue.toFixed(2))} onChange={setGap} />}
       {rhythm && (
         <label className="gap-slider" title="Play the swaras in a rhythm; off spaces them evenly">
           <input type="checkbox" checked={rhythmOn} onChange={e => { setRhythmOn(e.target.checked); e.currentTarget.blur(); }} /> Rhythm
@@ -76,10 +103,10 @@ export function useListenTiming(rhythm = null) {
       )}
       <Slider label="Last note" title="How long the last note rings" range={HOLD} value={hold} onChange={setHold} />
       <button type="button" className="listen-random" onClick={randomise} title="Give both sliders a random value">Random</button>
-      <button type="button" className="listen-reset" onClick={reset} title={`${beats ? 'Beat' : 'Gap'} back to ${GAP.initial} s, last note to ${HOLD.initial} s`}>Reset</button>
+      <button type="button" className="listen-reset" onClick={reset} title={`${beats ? `BPM back to ${toBpm(BEAT_RESET)}` : `Gap back to ${GAP.initial} s`}, last note to ${HOLD.initial} s`}>Reset</button>
     </span>
   );
   // new random values (Play it back draws them for every question, the user 2026-11-26)
-  const shuffle = () => { setGap(random(GAP)); setHold(random(HOLD)); };
+  const shuffle = () => { setGap(drawGap()); setHold(random(HOLD)); };
   return { gap, starts, hold, sliders, rhythmOn: !!beats, shuffle };
 }

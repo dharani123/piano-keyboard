@@ -87,6 +87,7 @@ export function soundingNotes(items, keySig = 0) {
 // Note lengths in beats (a quarter note = 1 beat)
 export const DURATIONS = { w: 4, h: 2, q: 1, e: 0.5, s: 0.25 };
 export const beatsOf = item => {
+  if (item.beats) return item.beats; // a triplet note is shorter than its shape
   const base = DURATIONS[item.d ?? item.r];
   return item.dot ? base * 1.5 : base;
 };

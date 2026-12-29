@@ -39,7 +39,7 @@ export default function App() {
   const [storedTranspose, setTranspose] = useState(0);
   const [transposeLocks, setTransposeLocks] = useState(0);
   const transpose = TRANSPOSE_ENABLED ? effectiveTranspose(storedTranspose, transposeLocks) : 0;
-  const [effects, setEffects] = useState({ volume: 0.7, reverb: 0.25, chorus: 0 }); // reverb 25% (the user, 2026-12-08; 50% from 2026-12-07, 25% before)
+  const [effects, setEffects] = useState({ volume: 0.5, reverb: 0, chorus: 0 }); // volume 50% (the user, 2026-12-11; 60% for a moment that day, 70% from 2026-12-10) and reverb 0 with Splendid Grand (2026-12-11; 20% earlier that day, 25% from 2026-12-10 with Ours Grand Piano) (the user, 2026-12-10; earlier that day 50%/50%, and reverb 25% for a moment; before: volume 70%, reverb 50% from 2026-12-09, 25% on 2026-12-08, 50% from 2026-12-07, 25% before)
   const [pedalLatched, setPedalLatched] = useState(false);
   const [pressed, setPressed] = useState(() => new Set());
   const [lastNote, setLastNote] = useState(null);

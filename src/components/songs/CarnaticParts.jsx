@@ -1,3 +1,4 @@
+import { appTitle } from '../../video/description.js';
 import { keyAt } from '../../data/keymap.js';
 import { RAGAS, swaraName } from '../../songs/carnatic.js';
 import { starsFor } from '../../songs/best.js';
@@ -13,9 +14,10 @@ const SWARA_KEYS = ['S', 'R', 'G', 'M', 'P', 'D', 'N'];
 
 // The song list on the left, grouped by level. `head` sits above the first
 // level (the raga picker); a level with no songs shows only if it has a note.
-export function SongList({ levels, songs, activeId, disabled, isLocked = () => false, best, mode, onPick, head, notes = {}, children }) {
+export function SongList({ levels, songs, activeId, disabled, isLocked = () => false, best, mode, onPick, head, notes = {}, search, children }) {
   return (
     <aside className="song-list">
+      {search}
       {levels.filter(level => notes[level] || songs.some(s => s.level === level)).map((level, i) => (
         <div key={level} className="unit">
           {i === 0 && head}
@@ -28,7 +30,7 @@ export function SongList({ levels, songs, activeId, disabled, isLocked = () => f
               disabled={disabled || isLocked(s)}
               onClick={() => onPick(s)}
             >
-              <span className="lesson-link-title">{s.title}</span>
+              <span className="lesson-link-title">{appTitle(s)}</span>
               <span className="lesson-link-stars">
                 {isLocked(s) ? '🔒' : '★'.repeat(starsFor(best, s.id, mode))}
               </span>

@@ -8,6 +8,12 @@ import { loadAmbient, saveAmbient, startAmbient } from '../../songs/ambient.js';
 import { SongList, CarnaticInfo, CARNATIC_SPEEDS, speedLabel } from './CarnaticParts.jsx';
 import { SONG_LIBRARY } from '../../songs/library.js';
 // songs written out in library.js, whose notes the sheet's ✏️ Edit can change
+// The sheet's editing tools: [tool, button, what it does]
+const SHEET_TOOLS = [
+  ['notes', '♪ Edit notes', 'A + and − at every note: a semitone up or down'],
+  ['length', '⏱ Edit duration', 'A + and − at every note: longer or shorter'],
+  ['cut', '✂ Delete part', 'Pick the first and last note or rest of a part to delete'],
+];
 const LIBRARY_PATTERNS = new Set(SONG_LIBRARY.filter(s => s.pattern && !s.pattern.includes('${')).map(s => s.id));
 import { SCALES } from '../../scales/curriculum.js';
 import { loadMySongs, saveMySongs } from '../../songs/mySongs.js';
@@ -17,8 +23,9 @@ import { loadBest, saveBest, isPassed } from '../../songs/best.js';
 import ImportAudio from './ImportAudio.jsx';
 import FindPanel from './FindPanel.jsx';
 import ListenSheet from './ListenSheet.jsx';
-import { barStarts, barJump } from '../../songs/sheet.js';
+import { barStarts, barJump, rowBars } from '../../songs/sheet.js';
 import { shiftSong, shiftedScale, nextShift, shiftToWhite } from '../../songs/shift.js';
+import { appTitle } from '../../video/description.js';
 import SongGraph from './SongGraph.jsx';
 import { findNotes } from '../../songs/find.js';
 import RagaNav from './RagaNav.jsx';
@@ -45,13 +52,26 @@ const MESSAGES = ['Keep practising, it gets easier!', 'Nice start!', 'Great play
 
 
 
+// Songs whose title or credits (film, music, artist, year, and its other-language names) hold every word typed, case and accents ignored
+const fold = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function searchSongs(songs, query) {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return songs;
+  return songs.filter(s => {
+    const text = fold([s.title, ...Object.values(s.credits ?? {}), ...Object.values(s.credits?.tamil ?? s.credits?.telugu ?? {})].join(' '));
+    return words.every(w => text.includes(w));
+  });
+}
+
 export default function SongsMode({ piano, kind, modeSwitch }) {
   const [songId, setSongId] = useState(null);
   const [modeChoice, setMode] = useState(kind === 'decoded' ? 'listen' : 'play'); // Decoded songs open on Listen (the user, 2026-11-26)
   const [speed, setSpeed] = useState(1); // Practice starts at 1st speed
-  const [sheetEdit, setSheetEdit] = useState(null); // the song id whose sheet is being edited
+  const [sheetEdit, setSheetEdit] = useState(null); // { id, tool }: the song whose sheet is being edited, with 'notes', 'length' or 'cut'
   const [sheetError, setSheetError] = useState(null);
-  const [sheetUndo, setSheetUndo] = useState([]); // edits made, newest last: { id, event, delta }
+  const [sheetUndo, setSheetUndo] = useState([]); // edits made, newest last: { id, event, delta }, a length { id, event, length } or a cut { id, before, after }
+  const [sheetCut, setSheetCut] = useState(null); // Delete part: { id, from, to } while picking notes (to null until the second click)
+  const [confirmCut, setConfirmCut] = useState(false);
   const [saShift, setSaShift] = useState(0); // Decoded songs: Sa moved up this many semitones (songs/shift.js); not saved
   const [metronome, setMetronome] = useState(kind === 'western'); // off by default in Carnatic Practice and Decoded songs
   const [drone, setDrone] = useState(loadTanpura); // tanpura under Carnatic exercises
@@ -73,8 +93,9 @@ export default function SongsMode({ piano, kind, modeSwitch }) {
   const lit = useRef('');
   const pianoRef = useRef(piano);
   pianoRef.current = piano;
+  const [query, setQuery] = useState(''); // Decoded songs' search box (the user, 2026-12-20)
   const allSongs = kind === 'carnatic' ? carnatic
-    : kind === 'decoded' ? SONG_LIBRARY.filter(s => s.decoded && !deleted.includes(s.id)) // their own tab
+    : kind === 'decoded' ? SONG_LIBRARY.filter(s => s.decoded && !deleted.includes(s.id)).reverse() // their own tab, newest first (library.js adds them at the end; the user, 2026-12-09)
       : [...SONG_LIBRARY.filter(s => !s.decoded), ...mySongs];
   // until you pick one, Carnatic opens on the varisai last picked in Relax (if it isn't locked)
   const lastPick = kind === 'carnatic' && songId === null ? carnatic.findIndex(s => s.id.split('@')[0] === loadCarnaticPick()) : -1;
@@ -308,9 +329,11 @@ export default function SongsMode({ piano, kind, modeSwitch }) {
 
   function finish(r) {
     if (r.play.mode === 'listen') {
+      // back to the sheet with ▶ Start and its edit tools, as Stop does (the user, 2026-12-22);
+      // the 'listened' screen (Play along / Listen again) below is no longer reached
       stop();
       setResult(null);
-      setPhase('listened');
+      setPhase('pick');
       return;
     }
     const s = score(r.play);
@@ -379,7 +402,8 @@ export default function SongsMode({ piano, kind, modeSwitch }) {
   // ✏️ Edit: a + and − at every note moves it a semitone, saved into its pattern in library.js
   // by the dev server (/__songs/note); library.js then reloads with the new note (the user, 2026-12-03)
   const editable = Boolean(LIBRARY_PATTERNS.has(baseSong.id));
-  const editing = sheetEdit === baseSong.id && editable && mode !== 'find';
+  const tool = sheetEdit?.id === baseSong.id && editable && mode !== 'find' ? sheetEdit.tool : null;
+  const editing = Boolean(tool);
   async function sendStep(id, event, delta) {
     setSheetError(null);
     try {
@@ -400,27 +424,98 @@ export default function SongsMode({ piano, kind, modeSwitch }) {
   async function undoStep() {
     const last = undoable.at(-1);
     if (!last) return;
-    if (await sendStep(last.id, last.event, -last.delta)) setSheetUndo(u => u.filter(x => x !== last));
+    const ok = last.length !== undefined
+      ? await sendPattern('/__songs/length', { id: last.id, event: last.event, beats: last.length })
+      : last.before !== undefined
+      ? await sendPattern('/__songs/pattern', { id: last.id, pattern: last.before, expect: last.after })
+      : await sendStep(last.id, last.event, -last.delta);
+    if (ok) setSheetUndo(u => u.filter(x => x !== last));
+  }
+  // ✂ Delete part (the user, 2026-12-21): click the first and the last note or rest to cut, then Delete
+  // asks to confirm and the dev server cuts them (and the rests and bars between) out of the
+  // pattern (/__songs/cut). Undo puts the whole pattern back.
+  async function sendPattern(route, body) {
+    setSheetError(null);
+    try {
+      const res = await fetch(route, { method: 'POST', body: JSON.stringify(body) });
+      if (!res.ok) { setSheetError(await res.text()); return null; }
+      return await res.json();
+    } catch (e) {
+      setSheetError(String(e.message ?? e));
+      return null;
+    }
+  }
+  // the square + and − under each note: a step longer or shorter (the user, 2026-12-21)
+  async function stepLength(event, delta) {
+    const id = baseSong.id;
+    const done = await sendPattern('/__songs/length', { id, event, delta });
+    if (done) setSheetUndo(u => [...u, { id, event, length: done.before }]);
+  }
+  const cutting = tool === 'cut' ? (sheetCut?.id === baseSong.id ? sheetCut : { id: baseSong.id, from: null, to: null }) : null;
+  // from and to are the picked signs' [start, end] in beats; cutSpan is all they cover together
+  const cutSpan = cutting?.from ? [Math.min(cutting.from[0], (cutting.to ?? cutting.from)[0]), Math.max(cutting.from[1], (cutting.to ?? cutting.from)[1])] : null;
+  const cutReady = Boolean(cutting?.to);
+  // "3 notes and 1.5 beats of rest"
+  const cutText = (() => {
+    if (!cutSpan) return '';
+    const inside = song.events.filter(e => e.beat > cutSpan[0] - 0.01 && e.beat < cutSpan[1] - 0.01);
+    const rest = +(cutSpan[1] - cutSpan[0] - inside.reduce((sum, e) => sum + e.beats, 0)).toFixed(2);
+    return [
+      inside.length && `${inside.length} ${inside.length === 1 ? 'note' : 'notes'}`,
+      rest > 0.01 && `${rest} ${rest === 1 ? 'beat' : 'beats'} of rest`,
+    ].filter(Boolean).join(' and ');
+  })();
+  function pickSpan(span) {
+    setSheetCut(c => (c?.id !== baseSong.id || c.from === null || c.to !== null)
+      ? { id: baseSong.id, from: span, to: null }
+      : { ...c, to: span });
+  }
+  async function cutPart() {
+    setConfirmCut(false);
+    const id = baseSong.id;
+    const done = await sendPattern('/__songs/cut', { id, fromBeat: cutSpan[0], toBeat: cutSpan[1] });
+    if (!done) return;
+    setSheetUndo(u => [...u, { id, before: done.before, after: done.after }]);
+    setSheetCut(null);
   }
   const sheet = (
     <>
       <div className="sheet-title">
-        Sheet music <span>· {song.events.length} {song.chords ? 'chords' : 'notes'} · {song.talam?.beats >= 6 ? 2 : 4} bars per line{song.carnatic ? ` (a bar is one ${song.talam.name} talam cycle, ${song.talam.parts})` : ''}</span>
+        Sheet music <span>· {song.events.length} {song.chords ? 'chords' : 'notes'} · {rowBars(song)} bars per line{song.carnatic ? ` (a bar is one ${song.talam.name} talam cycle, ${song.talam.parts})` : ''}</span>
         {/* Start here too, beside Edit, so the sheet's own controls can begin the song (the user, 2026-12-03) */}
         <button className="sheet-edit primary" onClick={() => begin(mode, { scroll: true })}>▶ Start</button>
-        {editable && mode !== 'find' && (
-          <button className={'sheet-edit' + (editing ? ' primary' : '')} onClick={() => { setSheetError(null); setSheetEdit(editing ? null : baseSong.id); }}>
-            {editing ? '✓ Done' : '✏️ Edit'}
+        {/* three tools, one at a time (the user, 2026-12-21; one ✏️ Edit with every button looked clumsy) */}
+        {editable && mode !== 'find' && SHEET_TOOLS.map(([id, label, hint]) => (
+          <button key={id} className={'sheet-edit' + (tool === id ? ' primary' : '')} title={tool === id ? 'Done' : hint}
+            onClick={() => { setSheetError(null); setSheetCut(null); setConfirmCut(false); setSheetEdit(tool === id ? null : { id: baseSong.id, tool: id }); }}>
+            {tool === id ? `✓ ${label}` : label}
           </button>
-        )}
+        ))}
         {editing && (
           <button className="sheet-edit" disabled={!undoable.length} title="Take back the last change" onClick={undoStep}>
             ↶ Undo{undoable.length ? ` (${undoable.length})` : ''}
           </button>
         )}
+        {cutting && (
+          <span className="sheet-pick-note">
+            {cutting.from === null ? 'Click the first note or rest to delete' : !cutReady ? 'Now click the last one (the same one again for just that)' : `Picked: ${cutText}`}
+          </span>
+        )}
+        {cutReady && (
+          <button className="sheet-edit danger" onClick={() => setConfirmCut(true)}>🗑 Delete</button>
+        )}
         {editing && sheetError && <span className="sheet-edit-error">{sheetError}</span>}
       </div>
-      {mode === 'find' ? <p className="song-note">Hidden in Find one by one, so the notes stay yours to find.</p> : <ListenSheet song={song} beat={null} onStep={editing ? stepNote : undefined} onSeek={editing ? undefined : listenFrom} />}
+      {confirmCut && cutReady && (
+        <ConfirmDialog
+          title="Delete this part?"
+          message={`${cutText} will be cut from “${baseSong.title}” in library.js, with the bar lines between. ↶ Undo puts it back until the page is reloaded.`}
+          onConfirm={cutPart}
+          onCancel={() => setConfirmCut(false)}
+        />
+      )}
+      {mode === 'find' ? <p className="song-note">Hidden in Find one by one, so the notes stay yours to find.</p> : <ListenSheet song={song} beat={null} onStep={tool === 'notes' ? stepNote : undefined} onLength={tool === 'length' ? stepLength : undefined} onSeek={editing ? undefined : listenFrom}
+        onPick={cutting ? pickSpan : undefined} picked={cutSpan} />}
     </>
   );
   const bar = piano.slot && createPortal(
@@ -500,7 +595,21 @@ export default function SongsMode({ piano, kind, modeSwitch }) {
       {kind === 'carnatic' && <RagaNav raga={raga} disabled={running} onPick={pickRaga} />}
       <SongList
         levels={LEVELS[kind]}
-        songs={allSongs}
+        songs={kind === 'decoded' ? searchSongs(allSongs, query) : allSongs}
+        search={kind === 'decoded' && (
+          <div className="song-search">
+            <input
+              type="search"
+              placeholder="Search songs, films, music…"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              // typing here doesn't play the piano; Esc clears the box
+              onKeyDown={e => { e.stopPropagation(); if (e.key === 'Escape') setQuery(''); }}
+              onKeyUp={e => e.stopPropagation()}
+            />
+            {query && !searchSongs(allSongs, query).length && <div className="song-note">No song matches.</div>}
+          </div>
+        )}
         activeId={song.id}
         disabled={running}
         isLocked={isLocked}
@@ -521,7 +630,7 @@ export default function SongsMode({ piano, kind, modeSwitch }) {
         {song.carnatic ? <CarnaticInfo song={song} raga={raga} layout={layout} /> : (
           <>
             <div className="lesson-num">{song.level} · {song.mine ? 'from your audio file' : `${song.bpm} BPM`}</div>
-            <h2>{song.title}</h2>
+            <h2>{appTitle(song)}</h2>
           </>
         )}
         {song.mine && (

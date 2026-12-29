@@ -21,8 +21,12 @@
 // glide: seconds to slide from the previous note's pitch (only right after one)
 // phaser: slowly sweeping notches (rate Hz, depth 0..1) for psych-rock swirl
 // settle: a plucked note starts `cents` sharp and relaxes to pitch (time constant, seconds)
-// sampled: play recorded notes (samples.js) { base, velocity, notes: [{ file, midi, tune }],
-//          release, gain }; the partials and env stand in until the files have loaded
+// sampled: play recorded notes (samples.js) { base, suffix, ext, notes: [{ file, midi, tune, release }],
+//          release, gain, cutThump, softenThump }; the partials and env stand in until the files have
+//          loaded. cutThump (the user, 2026-12-29: "thumping sound"; FluidR3's pianos and the filtered
+//          Splendid) cuts the key's knock, below the note's own pitch; softenThump only turns it down,
+//          by this many dB (the half filtered Splendid: 8, about half of what cutThump takes off)
+
 export const INSTRUMENTS = [
   {
     id: 'piano',
@@ -36,73 +40,6 @@ export const INSTRUMENTS = [
     ],
     env: { attack: 0.005, decay: 0.4, sustain: 0.35, tail: 3.5, release: 0.25 },
     filter: { from: 8, to: 1.5, time: 1.5, q: 0.7 },
-  },
-  {
-    // Salamander Piano (the user, 2026-12-07; it replaced Electric Piano; first called Pleasant Piano): the Salamander Grand Piano
-    // (Yamaha C5, by Alexander Holm, retuned by Markus Fiedler, CC BY 3.0,
-    // github.com/sfzinstruments/SalamanderGrandPiano), every third note C2 to C7 at loudness 8 of
-    // 16, in piano_samples/salamander/ (git-ignored; made from the repo's FLACs, cut to 10 s).
-    // Without those files it plays the partials below, matched earlier to the user's piano
-    // sample (a recording of the 7G Rainbow Colony theme, F4 to F5): a nearly pure tone, the 2nd
-    // harmonic about 22 dB under the fundamental, the 3rd 28, the 4th 33, little above the 6th;
-    // the harmonics a little sharp, as on a real piano string; about -20 dB/s for the first half
-    // second, then slower; no reverb, and a quick fade after the key comes up
-    id: 'salamander',
-    name: 'Salamander Piano',
-    partials: [
-      { ratio: 1, gain: 0.5, detune: -1.5 },
-      { ratio: 1, gain: 0.5, detune: 1.5 },
-      { ratio: 2.002, gain: 0.08 },
-      { ratio: 3.012, gain: 0.04 },
-      { ratio: 4.03, gain: 0.022 },
-      { ratio: 5.065, gain: 0.008 },
-      { ratio: 6.12, gain: 0.004 },
-      { ratio: 7.19, gain: 0.002 },
-    ],
-    env: { attack: 0.005, decay: 0.5, sustain: 0.3, tail: 6, release: 0.2 },
-    filter: { from: 12, to: 5, time: 1.2, q: 0.5 },
-    sampled: {
-      base: '/piano_samples/salamander/',
-      velocity: 8, // of 16; 6 (softer) and 10 (harder) are there too
-      release: 0.3, // the damper, after the key comes up
-      gain: 2.5, // about as loud as Grand Piano (these notes peak near 0.2)
-      // tune: the SFZ's retuned cents for each recorded note (Data/tune_ret.txt)
-      notes: [
-        ['C2', 36, -9], ['D#2', 39, -11], ['F#2', 42, -7], ['A2', 45, -4],
-        ['C3', 48, 0], ['D#3', 51, -6], ['F#3', 54, -3], ['A3', 57, -3],
-        ['C4', 60, -6], ['D#4', 63, -3], ['F#4', 66, 0], ['A4', 69, -4],
-        ['C5', 72, -8], ['D#5', 75, -8], ['F#5', 78, -5], ['A5', 81, -7],
-        ['C6', 84, -8], ['D#6', 87, -12], ['F#6', 90, -13], ['A6', 93, -12],
-        ['C7', 96, -17],
-      ].map(([file, midi, tune]) => ({ file, midi, tune })),
-    },
-  },
-  {
-    // Upright Piano KW (the user, 2026-12-07): a Kawai upright in a living room, recorded by FreePats
-    // (github.com/freepats/upright-piano-KW, CC0 public domain). Its soft layer (velocity up to 80):
-    // every third key A0 to C8. The FLACs, renamed D# → Ds, are in piano_samples/upright-kw/
-    // (git-ignored; the clone is piano_samples/upright-piano-KW/). Below A4 each note loops while
-    // held and three are darkened, both as its SFZ has them; the SFZ's release is 0.6 s.
-    // No partials of its own: until the files are in, the Grand Piano's stand in.
-    id: 'upright',
-    name: 'Upright Piano KW',
-    sampled: {
-      base: '/piano_samples/upright-kw/',
-      suffix: 'vL',
-      ext: 'flac',
-      rate: 44100,
-      release: 0.6,
-      gain: 0.55, // its notes peak at full scale
-      // [file, midi, loop start and end (frames), low-pass cutoff (Hz)]
-      notes: [
-        ['A0', 21, 244730, 333808], ['C1', 24, 325127, 471187], ['D#1', 27, 412198, 566248], ['F#1', 30, 335793, 486976],
-        ['A1', 33, 348550, 524031], ['C2', 36, 397535, 510386], ['D#2', 39, 425067, 585179], ['F#2', 42, 327987, 438561],
-        ['A2', 45, 240292, 361157], ['C3', 48, 137735, 212674, 2500], ['D#3', 51, 188513, 255624, 1500], ['F#3', 54, 134294, 213980],
-        ['A3', 57, 173690, 283676], ['C4', 60, 199374, 354248, 2200], ['D#4', 63, 111422, 184757], ['F#4', 66, 151730, 255601],
-        ['A4', 69], ['C5', 72], ['D#5', 75], ['F#5', 78], ['A5', 81], ['C6', 84], ['D#6', 87], ['F#6', 90],
-        ['A6', 93], ['C7', 96], ['D#7', 99], ['F#7', 102], ['A7', 105], ['C8', 108],
-      ].map(([file, midi, start, end, cutoff]) => ({ file, midi, ...(start && { loop: [start, end] }), ...(cutoff && { cutoff }) })),
-    },
   },
   {
     // Splendid Grand Piano (the user, 2026-12-07): a Steinway sampled by Akai and released into the
@@ -296,5 +233,13 @@ export const INSTRUMENTS = [
     space: 0.1,
   },
 ];
+
+// Splendid in three versions (the user, 2026-12-29): as recorded (the default), its key thump half
+// filtered, and filtered; the same files, so nothing more to load
+const splendid = INSTRUMENTS.find(i => i.id === 'splendid');
+INSTRUMENTS.push(
+  { ...splendid, id: 'splendidHalf', name: `${splendid.name} (half filtered)`, sampled: { ...splendid.sampled, softenThump: 8 } },
+  { ...splendid, id: 'splendidFiltered', name: `${splendid.name} (filtered)`, sampled: { ...splendid.sampled, cutThump: true } },
+);
 
 export const instrumentById = Object.fromEntries(INSTRUMENTS.map(i => [i.id, i]));

@@ -5,6 +5,7 @@ import { pushPress, matchesPattern } from '../../eartraining/playback.js';
 import RichText from './RichText.jsx';
 import { useListenTiming } from './ListenTiming.jsx';
 import { Slope } from './ChoiceExercise.jsx';
+import { LAYOUTS } from '../../data/keymap.js';
 
 // Play it back (Ear Training): the app plays a pattern, you play keys until your last notes
 // are that pattern, in order. Nothing shows until then: the names, the graph and the staff come all
@@ -17,16 +18,31 @@ import { Slope } from './ChoiceExercise.jsx';
 // A One by one checkbox and twinkling dots were added and removed on 2026-12-01 (the user:
 // one by one defeats the purpose of ear training).
 // No staff any more, the graph alone (the user, 2026-12-01).
-// exercise = { type: 'playback', make: () => [{ prompt, play: notes, swaras: names }] }
+// A staff on the graph's right was tried again on 2026-12-15 and removed the same day (the user:
+// the graph is enough).
+// Hear again count (the user, 2026-12-16): how many times this tune was heard again, shown beside
+// the button only once it reaches HEARS_SHOWN.
+// Hidden-scale tunes (All Twelve Keys, Sa to Upper Ga; the user, 2026-12-21): once it's right, the
+// scale's name shows with the answer and its keys light across the row, until Next.
+// Decoded Songs (Sa to Upper Ga; the user, 2026-12-28): a checkbox, on at first, asks pieces of the
+// decoded songs (exercise.makeSongs) instead of made-up tunes. Changing it starts a new set of
+// questions; the choice is remembered. The song's name shows with the answer.
+// exercise = { type: 'playback', make: () => [{ prompt, play: notes, swaras: names }], makeSongs? }
+
+const HEARS_SHOWN = 50;
+const SONGS_KEY = 'desk-piano-ear-songs';
 
 export default function PlaybackExercise({ exercise, piano, onProgress, onComplete }) {
-  const [questions] = useState(() => exercise.make());
+  const [songsOn, setSongsOn] = useState(() => !!exercise.makeSongs && localStorage.getItem(SONGS_KEY) !== 'false');
+  const makeQuestions = songs => (songs ? exercise.makeSongs() : exercise.make());
+  const [questions, setQuestions] = useState(() => makeQuestions(songsOn));
   const [baseOctave] = useState(piano?.octave ?? 4);
   const [index, setIndex] = useState(0);
   const [played, setPlayed] = useState([]); // the latest presses, at most as many as the pattern
   const q = questions[index];
   const total = questions.length;
   const right = matchesPattern(played, q.play);
+  const [hears, setHears] = useState(0); // Hear again plays for this tune (stops don't count)
   const timing = useListenTiming(q.rhythm); // random Beat and Last note, new for every question
 
   useEffect(() => { onProgress(`${index + 1}/${total}`); }, [index]);
@@ -62,7 +78,10 @@ export default function PlaybackExercise({ exercise, piano, onProgress, onComple
     if (engine.now() < playingUntil.current) {
       engine.cancelScheduled();
       stopped();
-    } else listen();
+    } else {
+      setHears(h => h + 1);
+      listen();
+    }
   }
   // each new question draws a new random Beat and Last note (the user, 2026-11-26); the
   // delayed listen goes through a ref so it plays with them, not the last question's
@@ -72,9 +91,16 @@ export default function PlaybackExercise({ exercise, piano, onProgress, onComple
     if (index > 0) timing.shuffle();
     const t = setTimeout(() => listenRef.current(), index === 0 ? 300 : 500);
     return () => clearTimeout(t);
-  }, [index]);
+  }, [index, questions]);
   useEffect(() => () => { engine.cancelScheduled(); clearTimeout(playingTimer.current); }, []);
   useEffect(() => piano.lockTranspose(), []);
+  // once it's right, light the scale's keys (hidden-scale questions only); off again on Next
+  useEffect(() => {
+    if (!right || !q.steps) return;
+    const keys = LAYOUTS[piano.layout] ?? LAYOUTS[0];
+    piano.setHighlight({ targets: keys.filter(k => q.steps.includes(k.semitone)).map(k => k.code), wrong: null });
+    return () => piano.setHighlight(null);
+  }, [right, index, questions, piano.layout]);
 
   // every key you play goes into the listening window; wrong keys just sound
   const onNoteRef = useRef();
@@ -96,7 +122,20 @@ export default function PlaybackExercise({ exercise, piano, onProgress, onComple
       return;
     }
     setPlayed([]);
+    setHears(0);
     setIndex(index + 1);
+  }
+
+  // Decoded Songs on or off: a new set of questions, from the first
+  function toggleSongs(on) {
+    localStorage.setItem(SONGS_KEY, String(on));
+    engine.cancelScheduled();
+    stopped();
+    setSongsOn(on);
+    setQuestions(makeQuestions(on));
+    setPlayed([]);
+    setHears(0);
+    setIndex(0);
   }
 
   const onKeyRef = useRef();
@@ -133,13 +172,19 @@ export default function PlaybackExercise({ exercise, piano, onProgress, onComple
           </>;
         })()}
       </div>
-      <div className="exercise-hint">{right ? (q.kind ? `Right! ${q.kind}.` : 'Right!') : 'Play the swaras on the keys. Take as many tries as you like.'}</div>
+      <div className="exercise-hint">{right ? (q.kind ? `Right! ${q.kind}.` : q.song ? <>Right! This is from <b>{q.song}</b>.</> : q.scale ? <>Right! The scale is <b>{q.scale}</b>.</> : 'Right!') : 'Play the swaras on the keys. Take as many tries as you like.'}</div>
       <div className="exercise-actions">
         <button className="hear-btn" onClick={hearAgain}>
           {/* both labels take the same cell, so the button keeps the wider one's width */}
           <span className="hear-label"><span className={playing ? 'off' : ''}>🔊 Hear again</span><span className={playing ? '' : 'off'}>⏹ Stop</span></span> <kbd>B</kbd>
         </button>
+        {hears >= HEARS_SHOWN && <span className="counter">heard {hears} times</span>}
         {right && <button className="primary" onClick={next}>Next <kbd>N</kbd></button>}
+        {exercise.makeSongs && (
+          <label className="gap-slider" title="Ask short pieces of your decoded songs; off asks made-up tunes">
+            <input type="checkbox" checked={songsOn} onChange={e => { toggleSongs(e.target.checked); e.currentTarget.blur(); }} /> Decoded Songs
+          </label>
+        )}
         {timing.sliders}
         <span className="counter">{index + 1} / {total}</span>
       </div>

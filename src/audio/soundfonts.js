@@ -1,15 +1,13 @@
 // The sampled instruments of midi-js-soundfonts (github.com/gleitz/midi-js-soundfonts, the
-// user, 2026-12-07): three sets of the 128 General MIDI instruments and a tabla set, every key
-// A0 to C8 recorded as its own MP3. They live in piano_samples/midi-js-soundfonts/ (git-ignored;
-// a sparse checkout of the repo's <set>/<instrument>-mp3/ folders) and are the voices of the
-// Voice panel's dropdowns, with the Salamander Piano. No Web Audio here (see samples.js, engine.js).
-// Licences: FluidR3 GM CC BY 3.0; MusyngKite and FatBoy CC BY-SA 3.0; the repo itself MIT.
+// user, 2026-12-07): the FluidR3 set of the 128 General MIDI instruments, every key A0 to C8
+// recorded as its own MP3. They live in piano_samples/midi-js-soundfonts/ (git-ignored;
+// the repo's <set>/<instrument>-mp3/ folders) and are in the Voice panel's dropdowns,
+// with the recorded pianos. No Web Audio here (see samples.js, engine.js). The Musyng Kite, FatBoy
+// and Tabla sets, and the Telugu BGM and Mass BGM picks from them, were removed (the user, 2026-12-29).
+// Licences: FluidR3 GM CC BY 3.0; the repo itself MIT.
 
 export const SOUNDFONT_SETS = [
   { id: 'FluidR3_GM', name: 'FluidR3 GM' },
-  { id: 'MusyngKite', name: 'Musyng Kite' },
-  { id: 'FatBoy', name: 'FatBoy' },
-  { id: 'Tabla', name: 'Tabla' },
 ];
 
 // General MIDI programs 1 to 128, as the repo names their folders, eight to a family
@@ -50,13 +48,11 @@ export const ALL_KEYS = Array.from({ length: 88 }, (_, i) => {
 const BASE = '/piano_samples/midi-js-soundfonts';
 const instrument = (set, name, family) => ({
   id: `${set.id}/${name}`,
-  name: set.id === 'Tabla' ? 'Tabla' : prettyName(name),
+  name: prettyName(name),
   set: set.id,
   family,
-  sampled: { base: `${BASE}/${set.id}/${name}-mp3/`, notes: ALL_KEYS, release: 0.3, gain: 1.6 },
+  sampled: { base: `${BASE}/${set.id}/${name}-mp3/`, notes: ALL_KEYS, release: 0.3, gain: 1.6, ...(/_piano$/.test(name) && { cutThump: true }) },
 });
 
-// The tabla set has one instrument (filed as synth_drum); its strokes are on C4 to E6
-export const SOUNDFONT_INSTRUMENTS = SOUNDFONT_SETS.flatMap(set => (set.id === 'Tabla'
-  ? [instrument(set, 'synth_drum', 'Ethnic')]
-  : GM_NAMES.map((name, i) => instrument(set, name, GM_FAMILIES[Math.floor(i / 8)]))));
+export const SOUNDFONT_INSTRUMENTS = SOUNDFONT_SETS.flatMap(set =>
+  GM_NAMES.map((name, i) => instrument(set, name, GM_FAMILIES[Math.floor(i / 8)])));

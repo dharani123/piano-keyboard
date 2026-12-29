@@ -20,16 +20,6 @@ const SHOW_IN_TIME = false;
 // Same lesson format as lessons/curriculum.js (theory blocks and exercises).
 
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-const LETTERS = 'CDEFGAB';
-const LETTER_SEMI = [0, 2, 4, 5, 7, 9, 11];
-const ACCIDENTAL = { '-2': '♭♭', '-1': '♭', 0: '', 1: '♯', 2: '♯♯' };
-
-// The note `steps` letters above the root, spelled for this scale (F♯ major has E♯)
-function spell(rootName, semi, steps) {
-  const li = (LETTERS.indexOf(rootName[0]) + steps) % 7;
-  const diff = ((semi - LETTER_SEMI[li]) % 12 + 18) % 12 - 6;
-  return LETTERS[li] + ACCIDENTAL[diff];
-}
 
 const KINDS = {
   major: {
@@ -60,10 +50,19 @@ const KINDS = {
 const CHORD_SHAPE = { '': [4, 3], m: [3, 4], '°': [3, 3] };
 const QUALITY_WORD = { '': 'major', m: 'minor', '°': 'diminished' };
 
-// Names chosen the way the keys are usually written (fewest sharps or flats)
-export const MAJOR_ROOTS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
-export const MINOR_ROOTS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'];
-const ID_OF = { C: 'c', 'C♯': 'cs', 'D♭': 'db', D: 'd', 'E♭': 'eb', E: 'e', F: 'f', 'F♯': 'fs', G: 'g', 'G♯': 'gs', 'A♭': 'ab', A: 'a', 'B♭': 'bb', B: 'b' };
+// Scale names always with sharps, never flats (the user, 2026-12-21; before, the usual names, fewest
+// sharps or flats: D♭ E♭ A♭ B♭ major, E♭ B♭ minor)
+export const SHARP_ROOTS = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+export const MAJOR_ROOTS = SHARP_ROOTS;
+export const MINOR_ROOTS = SHARP_ROOTS;
+// a flat name (as songs may still give it) as its sharp: 'B♭' → 'A♯'
+const FLAT_TO_SHARP = { 'D♭': 'C♯', 'E♭': 'D♯', 'G♭': 'F♯', 'A♭': 'G♯', 'B♭': 'A♯' };
+export const sharpRoot = name => FLAT_TO_SHARP[name] ?? name;
+// lesson ids keep the old names, so saved progress still finds them
+const OLD_IDS = {
+  major: ['c', 'db', 'd', 'eb', 'e', 'f', 'fs', 'g', 'ab', 'a', 'bb', 'b'],
+  minor: ['c', 'cs', 'd', 'eb', 'e', 'f', 'fs', 'g', 'gs', 'a', 'bb', 'b'],
+};
 
 // The layout and starting pitch (semitones from middle C) where root..root+12 fits
 export function placeScale(root) {
@@ -87,7 +86,9 @@ function buildScale(rootName, root, kind) {
   // 8 pitches, root to root
   const pitches = [low];
   for (const s of k.steps) pitches.push(pitches.at(-1) + s);
-  const names = pitches.map((p, i) => spell(rootName, ((p % 12) + 12) % 12, i % 7));
+  // the plain sharp names of the keys, never flats (the user, 2026-12-21; before, spelled by
+  // letter: D♭ major's G♭, F♯ major's E♯)
+  const names = pitches.map(p => NAMES[((p % 12) + 12) % 12].replace('#', '♯'));
   const name = `${rootName} ${k.word}`;
   // Chord on each degree, kept inside the layout (top note drops an octave if needed)
   const chords = k.qualities.map((q, d) => {
@@ -131,7 +132,7 @@ const UP = [0, 1, 2, 3, 4, 5, 6, 7];
 const DOWN = [7, 6, 5, 4, 3, 2, 1, 0];
 
 function unitLessons(s) {
-  const id = `sc-${ID_OF[s.rootName]}-${s.kind}`;
+  const id = `sc-${OLD_IDS[s.kind][s.root]}-${s.kind}`;
   const { k } = s;
   const tonic = s.chords[0];
   const intro = [
