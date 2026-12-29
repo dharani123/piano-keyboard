@@ -870,7 +870,7 @@
   "desk-piano-shift": 0,
   "desk-piano-tanpura": 1,
   "desk-piano-listen-gap": 0.2,
-  "desk-piano-voice": "splendid",
+  "desk-piano-voice": "splendidFiltered",
   "desk-piano-relax-view": "falling",
   "desk-piano-ear": {
     "notes": {

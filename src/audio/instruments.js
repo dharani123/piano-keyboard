@@ -234,8 +234,8 @@ export const INSTRUMENTS = [
   },
 ];
 
-// Splendid in three versions (the user, 2026-12-29): as recorded (the default), its key thump half
-// filtered, and filtered; the same files, so nothing more to load
+// Splendid in three versions (the user, 2026-12-29): as recorded, its key thump half
+// filtered, and filtered (the default); the same files, so nothing more to load
 const splendid = INSTRUMENTS.find(i => i.id === 'splendid');
 INSTRUMENTS.push(
   { ...splendid, id: 'splendidHalf', name: `${splendid.name} (half filtered)`, sampled: { ...splendid.sampled, softenThump: 8 } },

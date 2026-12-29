@@ -8,7 +8,7 @@ describe('voices', () => {
       ['Splendid Grand', 3], ['Ours', 11], ['FluidR3 GM', 128],
     ]);
     expect(Object.keys(voiceById)).toHaveLength(142);
-    expect(voiceById[DEFAULT_VOICE].name).toBe('Splendid Grand Piano');
+    expect(voiceById[DEFAULT_VOICE].name).toBe('Splendid Grand Piano (filtered)');
   });
 
   it('cuts the key thump of the soundfont pianos and the filtered Splendid (the user, 2026-12-29)', () => {
